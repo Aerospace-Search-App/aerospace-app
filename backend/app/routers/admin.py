@@ -11,7 +11,8 @@ from ..config import get_settings
 from ..deps import require_admin
 from ..domains import clean_domains
 from ..rag.ingest import DuplicateDocument, register_document, worker
-from ..schemas import DocumentOut, DocumentUpdate
+from ..schemas import CatalogSyncIn, DocumentOut, DocumentUpdate
+from ..seed import catalog_status, mark_dismissed, sync_in_background
 from .common import DOC_COLS, get_document
 
 router = APIRouter(prefix="/api/admin", tags=["Yönetim (admin)"])
@@ -103,8 +104,22 @@ def reprocess(doc_id: int, _: dict = Depends(require_admin)):
 
 @router.delete("/documents/{doc_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Dokümanı sil")
 def delete_document(doc_id: int, _: dict = Depends(require_admin)):
-    row = db.fetch_one("SELECT file_name FROM documents WHERE id = %s", (doc_id,))
+    row = db.fetch_one("SELECT code, file_name FROM documents WHERE id = %s", (doc_id,))
     if not row:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Doküman bulunamadı")
     db.execute("DELETE FROM documents WHERE id = %s", (doc_id,))
     (get_settings().storage_dir / row["file_name"]).unlink(missing_ok=True)
+    mark_dismissed(row["code"])  # otomatik katalog eşitlemesi geri indirmesin
+
+
+@router.get("/catalog", summary="Hazır standart kataloğu ve durumu")
+def catalog(_: dict = Depends(require_admin)):
+    return catalog_status()
+
+
+@router.post("/catalog/sync", status_code=status.HTTP_202_ACCEPTED, summary="Katalogdaki eksik standartları indir")
+def catalog_sync(body: CatalogSyncIn, _: dict = Depends(require_admin)):
+    started = sync_in_background(include_optional=body.include_optional, codes=body.codes or None)
+    if not started:
+        raise HTTPException(status.HTTP_409_CONFLICT, "İndirme zaten sürüyor")
+    return {"started": True}

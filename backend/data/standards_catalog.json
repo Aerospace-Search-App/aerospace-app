@@ -2,176 +2,215 @@
   {
     "code": "AC 20-115D",
     "title": "Airborne Software Development Assurance Using EUROCAE ED-12( ) and RTCA DO-178( )",
-    "issuer": "FAA",
-    "category": "civil",
-    "domains": [
-      "software",
-      "airworthiness"
-    ],
-    "language": "en",
-    "version": "D",
-    "published_on": "2017-07-21",
+    "issuer": "FAA", "category": "civil", "domains": ["software", "airworthiness"], "language": "en",
+    "version": "D", "published_on": "2017-07-21",
     "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-115D.pdf"
+  },
+  {
+    "code": "AC 00-69",
+    "title": "Best Practices for Airborne Software Development Assurance Using EUROCAE ED-12( ) and RTCA DO-178( )",
+    "issuer": "FAA", "category": "civil", "domains": ["software"], "language": "en",
+    "version": "", "published_on": "2017-07-21",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_00-69.pdf"
   },
   {
     "code": "AC 20-152A",
     "title": "Development Assurance for Airborne Electronic Hardware",
-    "issuer": "FAA",
-    "category": "civil",
-    "domains": [
-      "hardware",
-      "airworthiness"
-    ],
-    "language": "en",
-    "version": "A",
-    "published_on": "2022-10-07",
+    "issuer": "FAA", "category": "civil", "domains": ["hardware", "airworthiness"], "language": "en",
+    "version": "A", "published_on": "2022-10-07",
     "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-152A.pdf"
+  },
+  {
+    "code": "AC 20-193",
+    "title": "Use of Multi-Core Processors",
+    "issuer": "FAA", "category": "civil", "domains": ["software", "hardware"], "language": "en",
+    "version": "", "published_on": "2024-01-08",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-193.pdf"
+  },
+  {
+    "code": "AC 20-156",
+    "title": "Aviation Databus Assurance",
+    "issuer": "FAA", "category": "civil", "domains": ["hardware", "systems"], "language": "en",
+    "version": "", "published_on": "2006-08-04",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-156.pdf"
   },
   {
     "code": "AC 20-174",
     "title": "Development of Civil Aircraft and Systems",
-    "issuer": "FAA",
-    "category": "civil",
-    "domains": [
-      "systems",
-      "safety"
-    ],
-    "language": "en",
-    "version": "",
-    "published_on": "2011-09-30",
+    "issuer": "FAA", "category": "civil", "domains": ["systems", "safety"], "language": "en",
+    "version": "", "published_on": "2011-09-30",
     "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-174.pdf"
   },
   {
     "code": "AC 25.1309-1B",
     "title": "System Design and Analysis",
-    "issuer": "FAA",
-    "category": "civil",
-    "domains": [
-      "safety",
-      "systems",
-      "airworthiness"
-    ],
-    "language": "en",
-    "version": "B",
-    "published_on": "2024",
+    "issuer": "FAA", "category": "civil", "domains": ["safety", "systems", "airworthiness"], "language": "en",
+    "version": "B", "published_on": "2024-08-30",
     "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_25.1309-1B.pdf"
   },
   {
-    "code": "AC 23.1309-1E",
-    "title": "System Safety Analysis and Assessment for Part 23 Airplanes",
-    "issuer": "FAA",
-    "category": "civil",
-    "domains": [
-      "safety",
-      "systems"
-    ],
-    "language": "en",
-    "version": "E",
-    "published_on": "2011-11-17",
-    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_23.1309-1E.pdf"
+    "code": "AC 20-136B",
+    "title": "Aircraft Electrical and Electronic System Lightning Protection",
+    "issuer": "FAA", "category": "civil", "domains": ["emc", "hardware", "environmental"], "language": "en",
+    "version": "B", "published_on": "2011-09-07",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-136B.pdf"
+  },
+  {
+    "code": "AC 20-158A",
+    "title": "The Certification of Aircraft Electrical and Electronic Systems for Operation in the High-Intensity Radiated Fields (HIRF) Environment",
+    "issuer": "FAA", "category": "civil", "domains": ["emc", "hardware"], "language": "en",
+    "version": "A", "published_on": "2014-05-30",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-158A.pdf"
+  },
+  {
+    "code": "AC 21-40A",
+    "title": "Guide for Obtaining a Supplemental Type Certificate",
+    "issuer": "FAA", "category": "civil", "domains": ["airworthiness"], "language": "en",
+    "version": "A", "published_on": "2007-09-27",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_21-40A.pdf"
+  },
+  {
+    "code": "AC 145-9A",
+    "title": "Guide for Developing and Evaluating Repair Station and Quality Control Manuals",
+    "issuer": "FAA", "category": "civil", "domains": ["maintenance"], "language": "en",
+    "version": "A", "published_on": "2017-10-06",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_145-9A.pdf"
+  },
+  {
+    "code": "AC 120-17B",
+    "title": "Reliability Program Methods — Standards for Determining Time Limitations",
+    "issuer": "FAA", "category": "civil", "domains": ["maintenance", "safety"], "language": "en",
+    "version": "B", "published_on": "2018-12-19",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_120-17B.pdf"
   },
   {
     "code": "AC 120-92B",
     "title": "Safety Management Systems for Aviation Service Providers",
-    "issuer": "FAA",
-    "category": "civil",
-    "domains": [
-      "sms",
-      "safety"
-    ],
-    "language": "en",
-    "version": "B",
-    "published_on": "2015-01-08",
+    "issuer": "FAA", "category": "civil", "domains": ["sms", "safety"], "language": "en",
+    "version": "B", "published_on": "2015-01-08",
     "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_120-92B.pdf"
+  },
+  {
+    "code": "14 CFR Part 5",
+    "title": "Safety Management Systems",
+    "issuer": "FAA", "category": "civil", "domains": ["sms", "safety"], "language": "en",
+    "version": "2025", "published_on": "2025-01-01",
+    "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title14-vol1/pdf/CFR-2025-title14-vol1-part5.pdf"
+  },
+  {
+    "code": "14 CFR Part 21",
+    "title": "Certification Procedures for Products and Articles",
+    "issuer": "FAA", "category": "civil", "domains": ["airworthiness"], "language": "en",
+    "version": "2025", "published_on": "2025-01-01",
+    "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title14-vol1/pdf/CFR-2025-title14-vol1-part21.pdf"
+  },
+  {
+    "code": "14 CFR Part 43",
+    "title": "Maintenance, Preventive Maintenance, Rebuilding, and Alteration",
+    "issuer": "FAA", "category": "civil", "domains": ["maintenance"], "language": "en",
+    "version": "2025", "published_on": "2025-01-01",
+    "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title14-vol1/pdf/CFR-2025-title14-vol1-part43.pdf"
+  },
+  {
+    "code": "14 CFR Part 145",
+    "title": "Repair Stations",
+    "issuer": "FAA", "category": "civil", "domains": ["maintenance"], "language": "en",
+    "version": "2025", "published_on": "2025-01-01",
+    "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title14-vol3/pdf/CFR-2025-title14-vol3-part145.pdf"
   },
   {
     "code": "SHT-145",
     "title": "Onaylı Hava Aracı Bakım Kuruluşları Talimatı",
-    "issuer": "SHGM",
-    "category": "civil",
-    "domains": [
-      "maintenance",
-      "airworthiness"
-    ],
-    "language": "tr",
-    "version": "Rev.02",
-    "published_on": "2018-04-16",
-    "url": "https://web.shgm.gov.tr/documents/sivilhavacilik/files/mevzuat/sektorel/talimatlar/2018/SHT-145.pdf"
+    "issuer": "SHGM", "category": "civil", "domains": ["maintenance", "airworthiness"], "language": "tr",
+    "version": "Değişiklik 01", "published_on": "2024-01-11",
+    "url": "https://web.shgm.gov.tr/documents/sivilhavacilik/files/duyurular/2025/EK1SH14528032025(1).pdf",
+    "alt_urls": ["https://web.shgm.gov.tr/documents/sivilhavacilik/files/mevzuat/sektorel/talimatlar/2018/SHT-145.pdf"]
   },
   {
-    "code": "SHT-17.3",
-    "title": "Havacılık İşletmeleri Güvenlik Yönetimi ve Organizasyonu Talimatı",
-    "issuer": "SHGM",
-    "category": "civil",
-    "domains": [
-      "sms",
-      "safety"
-    ],
-    "language": "tr",
-    "version": "",
-    "published_on": "",
-    "url": "https://web.shgm.gov.tr/documents/sivilhavacilik/files/mevzuat/sektorel/talimatlar/SHT_17.3.pdf"
+    "code": "SHT-66",
+    "title": "Hava Aracı Bakım Personeli Lisans Talimatı",
+    "issuer": "SHGM", "category": "civil", "domains": ["maintenance"], "language": "tr",
+    "version": "Rev.06", "published_on": "2024-04-03",
+    "url": "https://web.shgm.gov.tr/documents/sivilhavacilik/files/SHT-66-Rev06.pdf"
+  },
+  {
+    "code": "SHY-SMS",
+    "title": "Sivil Havacılıkta Emniyet Yönetim Sistemi Yönetmeliği",
+    "issuer": "SHGM", "category": "civil", "domains": ["sms", "safety"], "language": "tr",
+    "version": "Rev.01", "published_on": "2012-01-13",
+    "url": "https://web.shgm.gov.tr/documents/sivilhavacilik/files/mevzuat/sektorel/yonetmelikler/SHY_SMS_Rev.01.pdf"
+  },
+  {
+    "code": "SHT-CAM",
+    "title": "Sürekli Uçuşa Elverişlilik Yönetimi Talimatı",
+    "issuer": "SHGM", "category": "civil", "domains": ["maintenance", "airworthiness"], "language": "tr",
+    "version": "Rev.08", "published_on": "2025",
+    "url": "https://web.shgm.gov.tr/documents/sivilhavacilik/files/mevzuat/kurumsal/talimatlar/SHT-CAM__Rev.08.pdf",
+    "alt_urls": ["https://web.shgm.gov.tr/documents/sivilhavacilik/files/formlar/SHT_CAM_Rev.08.pdf"]
   },
   {
     "code": "MIL-STD-882E",
     "title": "Department of Defense Standard Practice: System Safety",
-    "issuer": "DoD",
-    "category": "defense",
-    "domains": [
-      "safety",
-      "systems"
-    ],
-    "language": "en",
-    "version": "E",
-    "published_on": "2012-05-11",
+    "issuer": "DoD", "category": "defense", "domains": ["safety", "systems"], "language": "en",
+    "version": "E", "published_on": "2012-05-11",
     "url": "https://everyspec.com/MIL-STD/MIL-STD-0800-0899/download.php?spec=MIL-STD-882E.041682.pdf",
     "page_url": "https://everyspec.com/MIL-STD/MIL-STD-0800-0899/MIL-STD-882E_41682/"
   },
   {
     "code": "MIL-STD-461G",
     "title": "Requirements for the Control of Electromagnetic Interference Characteristics of Subsystems and Equipment",
-    "issuer": "DoD",
-    "category": "defense",
-    "domains": [
-      "emc",
-      "hardware"
-    ],
-    "language": "en",
-    "version": "G",
-    "published_on": "2015-12-11",
+    "issuer": "DoD", "category": "defense", "domains": ["emc", "hardware"], "language": "en",
+    "version": "G", "published_on": "2015-12-11",
     "url": "https://everyspec.com/MIL-STD/MIL-STD-0300-0499/download.php?spec=MIL-STD-461G.053915.pdf",
     "page_url": "https://everyspec.com/MIL-STD/MIL-STD-0300-0499/MIL-STD-461G_53571/"
   },
   {
-    "code": "MIL-STD-810H",
-    "title": "Environmental Engineering Considerations and Laboratory Tests",
-    "issuer": "DoD",
-    "category": "defense",
-    "domains": [
-      "environmental",
-      "hardware"
-    ],
-    "language": "en",
-    "version": "H",
-    "published_on": "2019-01-31",
-    "optional": true,
-    "note": "~62 MB, 1000+ sayfa: indeksleme uzun sürer. --all ile indirilir.",
-    "page_url": "https://everyspec.com/MIL-STD/MIL-STD-0800-0899/MIL-STD-810H_55998/"
+    "code": "MIL-STD-464C",
+    "title": "Electromagnetic Environmental Effects Requirements for Systems",
+    "issuer": "DoD", "category": "defense", "domains": ["emc", "systems"], "language": "en",
+    "version": "C", "published_on": "2010-12-01",
+    "url": "https://s3vi.ndc.nasa.gov/ssri-kb/static/resources/MIL-STD-464C.pdf",
+    "page_url": "https://everyspec.com/MIL-STD/MIL-STD-0300-0499/MIL-STD-464C_28312/"
+  },
+  {
+    "code": "MIL-STD-704F",
+    "title": "Aircraft Electric Power Characteristics",
+    "issuer": "DoD", "category": "defense", "domains": ["hardware", "systems"], "language": "en",
+    "version": "F", "published_on": "2004-03-12",
+    "page_url": "https://everyspec.com/MIL-STD/MIL-STD-0700-0799/MIL-STD-704F_1083/"
   },
   {
     "code": "MIL-HDBK-516C",
     "title": "Airworthiness Certification Criteria",
-    "issuer": "DoD",
-    "category": "defense",
-    "domains": [
-      "airworthiness",
-      "safety",
-      "software",
-      "systems"
-    ],
-    "language": "en",
-    "version": "C",
-    "published_on": "2014-12-12",
+    "issuer": "DoD", "category": "defense", "domains": ["airworthiness", "safety", "software", "systems"], "language": "en",
+    "version": "C", "published_on": "2014-12-12",
+    "url": "https://everyspec.com/MIL-HDBK/MIL-HDBK-0500-0599/download.php?spec=MIL-HDBK-516C.052120.pdf",
     "page_url": "https://everyspec.com/MIL-HDBK/MIL-HDBK-0500-0599/MIL-HDBK-516C_52120/"
+  },
+  {
+    "code": "NASA-STD-8739.8B",
+    "title": "Software Assurance and Software Safety Standard",
+    "issuer": "NASA", "category": "defense", "domains": ["software", "safety"], "language": "en",
+    "version": "B", "published_on": "2022-09-08",
+    "url": "https://soma.larc.nasa.gov/stp/DYNAMIC/pdf_files/NASA-STD-87398B%20SoftwareAssuranceSafety.pdf",
+    "page_url": "https://standards.nasa.gov/standard/NASA/NASA-STD-87398"
+  },
+  {
+    "code": "MIL-STD-810H",
+    "title": "Environmental Engineering Considerations and Laboratory Tests",
+    "issuer": "DoD", "category": "defense", "domains": ["environmental", "hardware"], "language": "en",
+    "version": "H", "published_on": "2019-01-31",
+    "optional": true,
+    "note": "~62 MB, 1000+ sayfa: indeksleme uzun sürer.",
+    "page_url": "https://everyspec.com/MIL-STD/MIL-STD-0800-0899/MIL-STD-810H_55998/"
+  },
+  {
+    "code": "AC 43.13-1B",
+    "title": "Acceptable Methods, Techniques, and Practices — Aircraft Inspection and Repair",
+    "issuer": "FAA", "category": "civil", "domains": ["maintenance"], "language": "en",
+    "version": "B Chg 1", "published_on": "2001-09-27",
+    "optional": true,
+    "note": "~650 sayfa: indeksleme uzun sürer.",
+    "url": "https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_43.13-1B_w-chg1.pdf"
   }
 ]

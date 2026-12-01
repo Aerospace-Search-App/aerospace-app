@@ -28,10 +28,10 @@ export default function HistoryScreen() {
   const sections = useMemo(() => {
     const groups = new Map<string, Conversation[]>();
     for (const c of list.data ?? []) {
-      const k = dayBucket(c.updated_at);
+      const k = c.starred ? 'YILDIZLI' : dayBucket(c.updated_at);
       groups.set(k, [...(groups.get(k) ?? []), c]);
     }
-    return ['BUGÜN', 'SON 7 GÜN', 'DAHA ÖNCE'].filter((k) => groups.has(k)).map((k) => ({ title: k, data: groups.get(k)! }));
+    return ['YILDIZLI', 'BUGÜN', 'SON 7 GÜN', 'DAHA ÖNCE'].filter((k) => groups.has(k)).map((k) => ({ title: k, data: groups.get(k)! }));
   }, [list.data]);
 
   const remove = (c: Conversation) => {
@@ -73,7 +73,7 @@ export default function HistoryScreen() {
             <EmptyState icon="message-square" title={q ? 'Eşleşen sohbet yok' : 'Henüz sohbet yok'}
               message={q ? 'Farklı bir kelimeyle aramayı dene.' : 'Ana ekrandan ilk sorunu sorduğunda sohbetlerin burada listelenir.'} />
           }
-          ListFooterComponent={list.data?.length ? <View style={{ marginTop: 6 }}><InfoNote>Sohbetler otomatik olarak geçmişe eklenir. Silmek için basılı tutun.</InfoNote></View> : undefined}
+          ListFooterComponent={list.data?.length ? <View style={{ marginTop: 6 }}><InfoNote>Sohbet ekranındaki yıldızla sohbeti en üste sabitleyebilirsin. Silmek için basılı tut.</InfoNote></View> : undefined}
           renderItem={({ item }) => (
             <Card onPress={() => router.push(`/chat/${item.id}`)} onLongPress={() => remove(item)} style={styles.row}>
               <IconTile letter="A" size={40} />

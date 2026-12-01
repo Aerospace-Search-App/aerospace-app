@@ -160,17 +160,71 @@ def _highlight(pg: "pymupdf.Page", ch: dict) -> None:
         annot.update(opacity=0.45)
 
 
+def _matching_documents(q: str, opts: SearchOptions, named: list[int], user_id: int) -> list[dict]:
+    """Kod, başlık veya özeti sorguyla eşleşen standartlar (arama ekranının üst bölümü)."""
+    where, params = ["d.status <> 'failed'", "d.chunk_count > 0"], {"q": f"%{q}%", "raw": q, "named": named or [0]}
+    if opts.category:
+        where.append("d.category = %(category)s")
+        params["category"] = opts.category
+    if opts.issuer:
+        where.append("lower(d.issuer) = lower(%(issuer)s)")
+        params["issuer"] = opts.issuer
+    if opts.document_ids:
+        where.append("d.id = ANY(%(doc_ids)s)")
+        params["doc_ids"] = opts.document_ids
+    rows = db.fetch_all(
+        f"""SELECT {DOC_COLS},
+                   (d.id = ANY(%(named)s))::int * 3
+                   + (d.code ILIKE %(q)s)::int * 2 + (d.title ILIKE %(q)s)::int
+                   + greatest(similarity(d.code, %(raw)s), word_similarity(%(raw)s, d.title)) AS rel
+            FROM documents d
+            WHERE {' AND '.join(where)}
+              AND (d.id = ANY(%(named)s) OR d.code ILIKE %(q)s OR d.title ILIKE %(q)s OR d.summary ILIKE %(q)s
+                   OR similarity(d.code, %(raw)s) > 0.35 OR word_similarity(%(raw)s, d.title) > 0.6)
+            ORDER BY rel DESC, d.code LIMIT 6""",
+        params,
+    )
+    saved = saved_doc_ids(user_id)
+    return [{**r, "is_saved": r["id"] in saved} for r in rows]
+
+
+def _run_search(q: str, opts: SearchOptions, user: dict, with_documents: bool) -> SearchOut:
+    q = " ".join(q.split())
+    qvec = gemini.embed_query(q)
+    hits, info = hybrid_search(q, opts, query_vec=qvec)
+    docs = _matching_documents(q, opts, info["named_documents"], user["id"]) if with_documents and opts.offset == 0 else []
+    return SearchOut(
+        query=q,
+        expanded_terms=info["tokens"],
+        highlight=info.get("highlight", []),
+        mode=info["mode"],
+        total=info["total"],
+        documents=docs,
+        hits=[SearchHit(**{k: h[k] for k in SearchHit.model_fields if k in h}) for h in hits],
+    )
+
+
+@router.get("/search", response_model=SearchOut, summary="Arama (standartlar + madde bazlı hibrit sonuçlar)")
+def search_get(
+    q: str = Query(..., min_length=2, max_length=300, description="Kod, madde no veya serbest metin (TR/EN)"),
+    category: str | None = Query(None, pattern="^(civil|defense)$"),
+    issuer: str | None = Query(None, max_length=40),
+    document_id: int | None = Query(None, description="Yalnızca bu standardın içinde ara"),
+    limit: int = Query(15, ge=1, le=40),
+    offset: int = Query(0, ge=0, le=200),
+    user: dict = Depends(get_current_user),
+):
+    opts = SearchOptions(k=limit, offset=offset, category=category, issuer=issuer,
+                         document_ids=[document_id] if document_id else None,
+                         max_per_doc=None if document_id else 4,
+                         boost_document_ids=list(saved_doc_ids(user["id"])))
+    return _run_search(q, opts, user, with_documents=document_id is None)
+
+
 @router.post("/search", response_model=SearchOut, summary="Hibrit arama (tam metin + vektör, RRF)")
 def search(body: SearchIn, user: dict = Depends(get_current_user)):
-    opts = SearchOptions(k=body.k, document_ids=body.document_ids, category=body.category)
+    opts = SearchOptions(k=body.k, document_ids=body.document_ids, category=body.category, issuer=body.issuer)
     if body.project_id:
         project = get_own_project(body.project_id, user["id"])
         opts.boost_domains = project["domains"]
-    qvec = gemini.embed_query(body.query)
-    hits, info = hybrid_search(body.query, opts, query_vec=qvec)
-    return SearchOut(
-        query=body.query,
-        expanded_terms=info["tokens"],
-        mode=info["mode"],
-        hits=[SearchHit(**{k: h[k] for k in SearchHit.model_fields if k in h}) for h in hits],
-    )
+    return _run_search(body.query, opts, user, with_documents=False)

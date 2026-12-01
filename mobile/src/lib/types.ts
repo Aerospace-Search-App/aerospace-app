@@ -190,3 +190,29 @@ export interface Issuer {
   issuer: string;
   documents: number;
 }
+
+export interface SearchHit {
+  chunk_id: number;
+  document_id: number;
+  code: string;
+  issuer: string;
+  doc_title: string;
+  clause_ref: string;
+  heading: string;
+  heading_path: string;
+  page_start: number;
+  page_end: number;
+  snippet: string;
+  score: number;
+  coverage: number;
+}
+
+export interface SearchResult {
+  query: string;
+  expanded_terms: string[];
+  highlight: string[];
+  mode: 'hybrid' | 'lexical';
+  total: number;
+  documents: DocumentItem[];
+  hits: SearchHit[];
+}

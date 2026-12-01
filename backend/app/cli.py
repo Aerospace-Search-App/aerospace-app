@@ -4,6 +4,7 @@
   python -m app.cli import PATH.pdf --code "X" --title "Y" [--category defense] [--language tr] [--domains a,b]
   python -m app.cli reindex               Embedding'i eksik dokümanları tamamla (ör. API anahtarı sonradan eklendiyse)
   python -m app.cli status                Doküman durumlarını listele
+  python -m app.cli gemini                Gemini anahtarını gerçek bir çağrıyla test et
 """
 from __future__ import annotations
 
@@ -33,7 +34,16 @@ def main() -> None:
     i.add_argument("--domains", default="")
     sub.add_parser("reindex")
     sub.add_parser("status")
+    sub.add_parser("gemini")
     args = p.parse_args()
+
+    if args.cmd == "gemini":
+        from .rag.gemini import self_test
+
+        r = self_test()
+        print({"ok": "GEMINI: BAĞLI", "disabled": "GEMINI: KAPALI", "quota": "GEMINI: KOTA DOLU"}.get(r["state"], "GEMINI: HATA"))
+        print(r["message"])
+        raise SystemExit(0 if r["state"] in ("ok", "quota") else 1)
 
     db.init_schema()
     ensure_admin()

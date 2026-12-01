@@ -36,7 +36,9 @@ DEC_RE = re.compile(
 DASH_RE = re.compile(rf"^(?P<ref>\d{{1,2}}-\d{{1,3}})\.?\s+(?P<title>[{UPPER}][^\n]{{1,170}})$")  # eski FAA AC: "2-3. GENERAL."
 CFR_RE = re.compile(r"^§\s*(?P<ref>\d+\.\d+[a-z]?)\s+(?P<title>.{2,170})$")
 EASA_RE = re.compile(
-    rf"^(?P<ref>(?:(?:AMC|GM)\d*\s+)?\d{{2,3}}\.[A-Z]\.\d{{1,3}}[A-Za-z]?(?:\s?\([a-z0-9]{{1,3}}\))*)\s+(?P<title>[{UPPER}][^\n]{{1,160}})$"
+    # "145.A.30 Personnel", "AMC1 145.A.30(e) ...", "M.A.201 Responsibilities", "CAMO.A.300", "IR 145.B.005", "21.A.3B"
+    rf"^(?P<ref>(?:(?:AMC|GM|IR)\d*\s+)?(?:\d{{2,3}}|[A-Z]{{1,5}})\.[A-Z]{{1,2}}\.\d{{1,3}}[A-Z]?"
+    rf"(?:\s?\([a-z0-9]{{1,3}}\))*)\.?\s+(?P<title>[{UPPER}][^\n]{{1,160}})$"
 )
 MADDE_RE = re.compile(r"^(?:MADDE|Madde)\s+(?P<num>\d+)(?:\s*[–\-—]\s*|\s+)?(?P<rest>.*)$")
 MAJOR_RE = re.compile(
@@ -239,7 +241,8 @@ class HeadingDetector:
 
         m = EASA_RE.match(t)
         if m and (self.styled(line) or len(t) < 120):
-            return "easa", " ".join(m.group("ref").split()), m.group("title").strip().rstrip(".")
+            ref = re.sub(r"^IR\s+", "", " ".join(m.group("ref").split()))
+            return "easa", ref, m.group("title").strip().rstrip(".")
 
         m = MADDE_RE.match(t)
         if m:

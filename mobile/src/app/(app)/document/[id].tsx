@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '../../../components/brand';
+import { ClauseHitCard } from '../../../components/SearchResults';
 import { AppText, Card, ErrorBox, Eyebrow, Icon, IconSquare, Loading, SearchField, SectionLabel, Star, Tag } from '../../../components/ui';
 import { endpoints } from '../../../lib/api';
 import { CATEGORY_LABEL } from '../../../lib/format';
@@ -29,11 +30,24 @@ export default function DocumentScreen() {
   const domains = useQuery({ queryKey: ['domains'], queryFn: endpoints.domains, staleTime: Infinity });
   const save = useSaveToggle(docId, null, doc.data?.is_saved ?? false);
   const [filter, setFilter] = useState('');
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setQ(filter.trim()), 350);
+    return () => clearTimeout(t);
+  }, [filter]);
 
+  // Madde no / başlık eşleşmesi anında (yerel), içerik araması sunucuda (tam metin + anlamsal)
+  const searching = q.length >= 2;
+  const inDoc = useQuery({
+    queryKey: ['search', 'doc', docId, q],
+    queryFn: () => endpoints.search(q, { document_id: docId, limit: 30 }),
+    enabled: searching,
+    placeholderData: keepPreviousData,
+  });
   const filtered = useMemo(() => {
     const f = filter.trim().toLocaleLowerCase('tr-TR');
     if (!f) return clauses.data ?? [];
-    return (clauses.data ?? []).filter((c) => `${c.clause_ref} ${c.heading}`.toLocaleLowerCase('tr-TR').includes(f));
+    return (clauses.data ?? []).filter((c) => `${c.clause_ref} ${c.heading}`.toLocaleLowerCase('tr-TR').includes(f)).slice(0, 8);
   }, [clauses.data, filter]);
 
   const d = doc.data;
@@ -64,7 +78,21 @@ export default function DocumentScreen() {
         ) : null}
       </Card>
       <SectionLabel title={`Maddeler (${clauses.data?.length ?? 0})`} />
-      <SearchField value={filter} onChangeText={setFilter} placeholder="Madde no veya başlıkta filtrele" />
+      <SearchField value={filter} onChangeText={setFilter} placeholder="Bu standartta ara (madde no, başlık veya konu)" />
+      {searching ? (
+        <View style={{ gap: 10 }}>
+          {inDoc.isLoading ? <Loading label="Aranıyor…" /> : null}
+          {inDoc.data?.hits.length ? (
+            <>
+              <AppText variant="caption" color={colors.textMuted}>{`İçerikte ${inDoc.data.total} eşleşme`}</AppText>
+              {inDoc.data.hits.map((h) => <ClauseHitCard key={h.chunk_id} hit={h} terms={inDoc.data!.highlight} showDocument={false} />)}
+            </>
+          ) : inDoc.data && !inDoc.isFetching ? (
+            <AppText variant="small" color={colors.textMuted}>İçerikte eşleşme bulunamadı.</AppText>
+          ) : null}
+          {filtered.length ? <SectionLabel title="Başlığı eşleşen maddeler" style={{ marginTop: space.sm }} /> : null}
+        </View>
+      ) : null}
     </View>
   ) : undefined;
 
@@ -89,7 +117,8 @@ export default function DocumentScreen() {
           ListHeaderComponent={header}
           contentContainerStyle={{ padding: space.lg, paddingBottom: insets.bottom + 32 }}
           ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: colors.border, marginLeft: 70 }} />}
-          ListEmptyComponent={clauses.isLoading ? <Loading /> : <AppText color={colors.textMuted}>Madde bulunamadı.</AppText>}
+          ListEmptyComponent={clauses.isLoading ? <Loading /> : searching ? undefined : <AppText color={colors.textMuted}>Madde bulunamadı.</AppText>}
+          keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
             <Pressable onPress={() => router.push(`/source/${item.id}`)}
               style={({ pressed }) => [styles.clause, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}>

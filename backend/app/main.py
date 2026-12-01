@@ -11,7 +11,7 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -19,9 +19,11 @@ from fastapi.staticfiles import StaticFiles
 
 from . import db
 from .config import get_settings
+from .deps import require_admin
+from .rag import gemini
 from .rag.ingest import worker
 from .routers import admin, auth, chat, documents, projects, saved
-from .seed import auto_seed_if_empty, ensure_admin
+from .seed import auto_seed, ensure_admin
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("aerostd")
@@ -36,7 +38,8 @@ async def lifespan(app: FastAPI):
     worker.start()
     worker.resume_unfinished()
     if os.getenv("AUTO_SEED", "true").lower() == "true":
-        threading.Thread(target=auto_seed_if_empty, name="auto-seed", daemon=True).start()
+        threading.Thread(target=auto_seed, name="auto-seed", daemon=True).start()
+    threading.Thread(target=gemini.self_test, name="gemini-test", daemon=True).start()
     log.info("Hazır. Gemini: %s", "AÇIK" if s.llm_enabled else "KAPALI (yalnızca tam metin arama)")
     yield
     db.close_pool()
@@ -80,8 +83,18 @@ for r in (auth.router, documents.router, chat.router, projects.router, saved.rou
 @app.get("/api/health", tags=["Sistem"], summary="Sağlık kontrolü")
 def health():
     s = get_settings()
-    row = db.fetch_one("SELECT count(*) AS docs FROM documents WHERE chunk_count > 0")
-    return {"status": "ok", "llm_enabled": s.llm_enabled, "documents": row["docs"]}
+    row = db.fetch_one(
+        """SELECT count(*) FILTER (WHERE chunk_count > 0) AS docs,
+                  count(*) FILTER (WHERE status IN ('queued', 'parsing', 'embedding')) AS processing,
+                  coalesce(sum(chunk_count), 0) AS chunks, coalesce(sum(embedded_count), 0) AS embedded
+           FROM documents""")
+    return {"status": "ok", "llm_enabled": s.llm_enabled, "gemini": gemini.STATUS, "documents": row["docs"],
+            "processing": row["processing"], "chunks": row["chunks"], "embedded": row["embedded"]}
+
+
+@app.post("/api/health/gemini", tags=["Sistem"], summary="Gemini bağlantısını şimdi test et (yönetici)")
+def gemini_check(_: dict = Depends(require_admin)):
+    return gemini.self_test()
 
 
 @app.get("/", include_in_schema=False)

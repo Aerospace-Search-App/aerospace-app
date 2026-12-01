@@ -4,7 +4,9 @@ import { forwardRef, useEffect, useRef, useState, type ComponentProps, type Reac
 import {
   ActivityIndicator,
   Animated,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -520,7 +522,7 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'flex-end' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} onPress={onClose} accessibilityLabel="Kapat" />
         <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: insets.bottom + 18 }]}>
           <View style={[styles.grabber, { backgroundColor: colors.border }]} />
@@ -533,11 +535,11 @@ export function Sheet({
             ) : null}
           </View>
           {subtitle ? <AppText variant="small" color={colors.textMuted}>{subtitle}</AppText> : null}
-          <ScrollView bounces={false} style={{ maxHeight: 560 }} contentContainerStyle={{ gap: 12, paddingTop: 4 }}>
+          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 560 }} contentContainerStyle={{ gap: 12, paddingTop: 4 }}>
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -555,7 +557,8 @@ export function shadow(level: 1 | 2 | 3 = 1): ViewStyle {
 const styles = StyleSheet.create({
   button: { borderRadius: radius.sm, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: radius.sm, paddingHorizontal: 14, minHeight: 48 },
-  fieldInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, paddingVertical: 11 },
+  // web'de tarayıcının kendi odak çerçevesi alan çerçevesiyle çakışmasın
+  fieldInput: { flex: 1, fontFamily: fonts.regular, fontSize: 15, paddingVertical: 11, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   card: { borderRadius: radius.lg, borderWidth: 1, padding: space.lg },
   chip: { paddingHorizontal: 16, height: 34, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   tag: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill, alignSelf: 'flex-start' },

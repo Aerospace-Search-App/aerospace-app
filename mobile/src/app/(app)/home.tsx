@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -16,18 +16,20 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const { user } = useAuth();
   const qc = useQueryClient();
-  const params = useLocalSearchParams<{ project?: string; t?: string }>();
+  const params = useLocalSearchParams<{ project?: string; t?: string; ask?: string }>();
   const [session, setSession] = useState(0);
   const [conv, setConv] = useState<{ id: number; title: string; starred?: boolean } | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const [ask, setAsk] = useState<string | undefined>(undefined);
   const projectId = params.project ? Number(params.project) : null;
 
   useEffect(() => {
-    if (params.t) newChat();
+    if (params.t) newChat(params.ask || undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.t]);
 
-  function newChat() {
+  function newChat(question?: string) {
+    setAsk(question);
     setSession((s) => s + 1);
     setConv(null);
   }
@@ -53,21 +55,22 @@ export default function HomeScreen() {
         onAvatar={() => setDrawer(true)}
         right={
           <View style={{ flexDirection: 'row', gap: 6 }}>
+            {!conv ? <IconSquare icon="search" label="Standartlarda ara" onPress={() => router.push('/library')} /> : null}
             {conv ? (
               <IconSquare
                 icon="star"
-              node={<Star filled={!!conv?.starred} size={18} color={conv?.starred ? colors.primary : colors.text} />}
+                node={<Star filled={!!conv?.starred} size={18} color={conv?.starred ? colors.primary : colors.text} />}
                 label={conv.starred ? 'Sohbet kaydını kaldır' : 'Sohbeti kaydet'}
                 color={conv.starred ? colors.primary : colors.text}
                 bg={conv.starred ? colors.primarySoft : undefined}
                 onPress={toggleStar}
               />
             ) : null}
-            <IconSquare icon="plus" label="Yeni sohbet" onPress={newChat} />
+            <IconSquare icon="plus" label="Yeni sohbet" onPress={() => newChat()} />
           </View>
         }
       />
-      <ChatView key={session} initialProjectId={projectId} onConversation={(c) => setConv((p) => ({ ...c, starred: c.starred ?? p?.starred }))} />
+      <ChatView key={session} initialProjectId={projectId} initialQuestion={ask} onConversation={(c) => setConv((p) => ({ ...c, starred: c.starred ?? p?.starred }))} />
       <ProfileDrawer visible={drawer} onClose={() => setDrawer(false)} />
     </View>
   );

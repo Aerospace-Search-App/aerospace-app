@@ -7,3 +7,5 @@ backend/data/downloads/*
 mobile/node_modules/
 mobile/.expo/
 mobile/dist/
+
+scripts/.son-mod

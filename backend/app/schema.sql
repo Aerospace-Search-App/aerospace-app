@@ -120,3 +120,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_username_uq ON users (lower(username));
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS saved_at TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS messages_saved ON messages (saved_at) WHERE saved_at IS NOT NULL;
 ALTER TABLE conversations ADD COLUMN IF NOT EXISTS starred_at TIMESTAMPTZ;
+
+-- Yöneticinin bilerek sildiği katalog standartları (otomatik indirme bunları geri getirmez)
+CREATE TABLE IF NOT EXISTS catalog_dismissed (
+    code            TEXT PRIMARY KEY,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);

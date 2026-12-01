@@ -247,6 +247,65 @@ def test_upload_parse_search_chat(client, admin_token, user_token, tmp_path):
     assert client.get("/admin/").status_code == 200
 
 
+def test_search_endpoint_and_account(client, admin_token, user_token, tmp_path):
+    """GET /api/search: standart eşleşmesi, madde no ile doğrudan bulma, TR→EN sözlük, sayfalama."""
+    docs = {d["code"]: d for d in client.get("/api/documents", headers=auth(user_token)).json()}
+    mil = docs["MIL-STD-999X"]
+
+    # Yalnızca numara ile standart bulma: "999X" → MIL-STD-999X üst bölümde, maddeleri önde
+    r = client.get("/api/search", params={"q": "MIL-STD-999X hazard"}, headers=auth(user_token)).json()
+    assert r["documents"] and r["documents"][0]["code"] == "MIL-STD-999X"
+    assert r["hits"][0]["code"] == "MIL-STD-999X" and r["highlight"]
+
+    # Standart kodu + ondalık madde numarası → doğrudan o madde
+    r = client.get("/api/search", params={"q": "MIL-STD-999X 4.1.1"}, headers=auth(user_token)).json()
+    assert r["hits"][0]["clause_ref"] == "4.1.1", r["hits"][:2]
+
+    # "Madde 3" doğrudan
+    r = client.get("/api/search", params={"q": "madde 3 personel"}, headers=auth(user_token)).json()
+    assert r["hits"][0]["clause_ref"] == "Madde 3"
+
+    # Türkçe soru, İngilizce standart (Gemini kapalı, sözlük ile): "tehlike takibi" → hazard tracking
+    r = client.get("/api/search", params={"q": "tehlike takip sistemi"}, headers=auth(user_token)).json()
+    assert any(h["code"] == "MIL-STD-999X" for h in r["hits"][:3]), [(h["code"], h["clause_ref"]) for h in r["hits"][:3]]
+    assert "hazard" in r["expanded_terms"]
+
+    # Standart içinde arama + sayfalama
+    r1 = client.get("/api/search", params={"q": "verification analysis", "document_id": mil["id"], "limit": 2},
+                    headers=auth(user_token)).json()
+    assert r1["documents"] == [] and len(r1["hits"]) == 2 and all(h["document_id"] == mil["id"] for h in r1["hits"])
+    r2 = client.get("/api/search", params={"q": "verification analysis", "document_id": mil["id"], "limit": 2, "offset": 2},
+                    headers=auth(user_token)).json()
+    assert not {h["chunk_id"] for h in r1["hits"]} & {h["chunk_id"] for h in r2["hits"]}
+    assert client.get("/api/search", params={"q": "x"}, headers=auth(user_token)).status_code == 422
+
+    # Şifre değiştirme
+    other = client.post("/api/auth/register", json={"username": "sifreci", "email": "s@x.io", "password": "Parola123",
+                                                    "accept_terms": True}).json()["access_token"]
+    bad = client.post("/api/auth/password", headers=auth(other), json={"current_password": "yanlis1", "new_password": "YeniParola9"})
+    assert bad.status_code == 400 and "hatalı" in bad.json()["detail"]
+    weak = client.post("/api/auth/password", headers=auth(other), json={"current_password": "Parola123", "new_password": "sadeceharf"})
+    assert weak.status_code == 422
+    ok = client.post("/api/auth/password", headers=auth(other), json={"current_password": "Parola123", "new_password": "YeniParola9"})
+    assert ok.status_code == 204
+    assert client.post("/api/auth/login", json={"email": "sifreci", "password": "YeniParola9"}).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "sifreci", "password": "Parola123"}).status_code == 401
+
+    # Katalog durumu (ağ gerektirmez) ve yetki
+    cat = client.get("/api/admin/catalog", headers=auth(admin_token)).json()
+    assert len(cat["items"]) >= 20 and all(i["state"] in ("missing", "optional", "present", "dismissed") for i in cat["items"])
+    assert client.get("/api/admin/catalog", headers=auth(user_token)).status_code == 403
+    # Katalogdaki bir kodla yüklenip silinen standart "dismissed" olur
+    from .samples import make_unstructured
+
+    up = upload(client, admin_token, make_unstructured(tmp_path / "ac.pdf"), code="AC 20-156", title="Databus")
+    assert up.status_code == 201
+    wait_ready(client, admin_token, up.json()["id"])
+    assert client.delete(f"/api/admin/documents/{up.json()['id']}", headers=auth(admin_token)).status_code == 204
+    cat = client.get("/api/admin/catalog", headers=auth(admin_token)).json()
+    assert next(i for i in cat["items"] if i["code"] == "AC 20-156")["state"] == "dismissed"
+
+
 # ---------------------------------------------------------------------------
 # Gemini açıkken (sahte istemci ile) hibrit arama + kaynaklı cevap
 # ---------------------------------------------------------------------------
@@ -294,3 +353,14 @@ def test_with_fake_gemini(client, admin_token, user_token, monkeypatch, tmp_path
     assert [c["n"] for c in ans["citations"]] == [1, 2]
     assert ans["meta"]["mode"] == "hybrid" and ans["meta"]["model"]
     assert r["title"] == "Sahte başlık"
+
+
+def test_health_reports_gemini(client, admin_token, user_token):
+    h = client.get("/api/health").json()
+    assert h["status"] == "ok" and h["gemini"]["state"] in ("disabled", "checking", "ok", "error", "quota")
+    assert {"documents", "processing", "chunks", "embedded"} <= set(h)
+    # Gerçek test çağrısı yalnızca yöneticiye açık (kota harcatılmasın)
+    assert client.post("/api/health/gemini").status_code == 401
+    assert client.post("/api/health/gemini", headers=auth(user_token)).status_code == 403
+    r = client.post("/api/health/gemini", headers=auth(admin_token)).json()
+    assert r["state"] in ("disabled", "ok", "error", "quota") and r["message"]

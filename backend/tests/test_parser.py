@@ -4,7 +4,7 @@ import pytest
 
 from app.rag.parser import MAX_WORDS, parse_pdf
 
-from .samples import make_easa, make_milstd, make_shgm, make_unstructured
+from .samples import make_camo, make_easa, make_milstd, make_shgm, make_unstructured
 
 
 @pytest.fixture(scope="module")
@@ -51,6 +51,24 @@ def test_easa(tmp):
     p = parse_pdf(make_easa(tmp / "easa.pdf"))
     r = refs(p)
     assert "145.A.25" in r and "145.A.30" in r and "AMC1 145.A.30(e)" in r
+
+
+def test_part_m_camo_refs(tmp):
+    p = parse_pdf(make_camo(tmp / "camo.pdf"))
+    by_ref = {c.clause_ref: c for c in p.chunks}
+    assert {"M.A.201", "M.A.302", "CAMO.A.300"} <= set(by_ref), list(by_ref)
+    assert by_ref["CAMO.A.300"].heading.startswith("Continuing airworthiness management")
+
+
+def test_glossary_expansion():
+    from app.rag.glossary import expand
+
+    extra, concepts = expand("Yazılım seviyesi için yapısal kapsam gereksinimleri")
+    assert "software" in extra and "structural coverage" in extra
+    # "yapısal kapsam" eşleşince tek başına "kapsam" ayrıca sayılmaz
+    assert not any(g >= {"scope"} for g in concepts)
+    extra, _ = expand("maintenance organisation personnel")
+    assert "bakım" in extra and "personel" in extra
 
 
 def test_unstructured_fallback(tmp):

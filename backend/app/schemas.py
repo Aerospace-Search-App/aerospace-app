@@ -133,6 +133,7 @@ class SearchIn(BaseModel):
     k: int = Field(default=8, ge=1, le=30)
     document_ids: list[int] | None = None
     category: Literal["civil", "defense"] | None = None
+    issuer: str | None = None
     project_id: int | None = None
 
 
@@ -140,13 +141,16 @@ class SearchHit(BaseModel):
     chunk_id: int
     document_id: int
     code: str
+    issuer: str = ""
     doc_title: str
     clause_ref: str
     heading: str
+    heading_path: str = ""
     page_start: int
     page_end: int
     snippet: str
     score: float
+    coverage: float = 0
     lexical_rank: int | None = None
     vector_rank: int | None = None
 
@@ -154,7 +158,10 @@ class SearchHit(BaseModel):
 class SearchOut(BaseModel):
     query: str
     expanded_terms: list[str]
+    highlight: list[str] = Field(default_factory=list, description="Sonuçlarda vurgulanacak kelimeler (TR/EN)")
     mode: str
+    total: int = 0
+    documents: list["DocumentOut"] = Field(default_factory=list, description="Kod/başlığı eşleşen standartlar")
     hits: list[SearchHit]
 
 
@@ -288,3 +295,20 @@ class SavedAnswerOut(BaseModel):
 class IssuerOut(BaseModel):
     issuer: str
     documents: int
+
+
+class CatalogSyncIn(BaseModel):
+    include_optional: bool = Field(False, description="Büyük/isteğe bağlı standartları da indir")
+    codes: list[str] = Field(default_factory=list, description="Yalnızca bu kodlar (boşsa tüm eksikler)")
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _strong(cls, v: str) -> str:
+        if not any(c.isdigit() for c in v) or not any(c.isalpha() for c in v):
+            raise ValueError("Parola en az bir harf ve bir rakam içermeli")
+        return v

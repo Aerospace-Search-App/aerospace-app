@@ -11,7 +11,7 @@ import { useAuth } from '../lib/auth';
 import type { Citation } from '../lib/types';
 import { useSaveToggle } from '../lib/useSave';
 import { radius, space, useTheme, type ThemePref } from '../theme';
-import { AppText, Avatar, Button, Eyebrow, InfoNote, ListRow, SectionLabel, Sheet, Tag } from './ui';
+import { AppText, Avatar, Button, Eyebrow, InfoNote, ListRow, Sheet, Tag } from './ui';
 
 export const THEME_LABEL: Record<ThemePref, string> = { system: 'Sistem', light: 'Açık', dark: 'Koyu' };
 
@@ -24,15 +24,13 @@ export function displayName(u: { full_name?: string | null; username?: string | 
 // O/01 — Profil çekmecesi
 // ---------------------------------------------------------------------------
 export function ProfileDrawer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const { colors, pref } = useTheme();
+  const { colors } = useTheme();
   const { user, signOut } = useAuth();
   const insets = useSafeAreaInsets();
   const width = Math.min(Dimensions.get('window').width * 0.82, 360);
   const x = useRef(new Animated.Value(-width)).current;
   const fade = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(visible);
-  const [themeOpen, setThemeOpen] = useState(false);
-  const [aboutOpen, setAboutOpen] = useState(false);
 
   useEffect(() => {
     if (visible) {
@@ -74,15 +72,13 @@ export function ProfileDrawer({ visible, onClose }: { visible: boolean; onClose:
               <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>{user?.email}</AppText>
             </View>
           </View>
-          <SectionLabel title="Hesap ve tercihler" style={{ marginTop: space.lg, marginBottom: 6 }} />
-          <ScrollView contentContainerStyle={{ gap: 2 }}>
-            <ListRow icon="user" label="Kullanıcı adını değiştir" onPress={() => go('/profile')} />
+          <ScrollView contentContainerStyle={{ gap: 2, paddingTop: space.md }}>
+            <ListRow icon="book-open" label="Standartlar" onPress={() => go('/library')} />
             <ListRow icon="message-square" label="Sohbetler" onPress={() => go('/history')} />
             <ListRow icon="star" label="Kaydedilenler" onPress={() => go('/saved')} />
             <ListRow icon="briefcase" label="Projelerim" onPress={() => go('/projects')} />
-            <ListRow icon="book-open" label="Standart kütüphanesi" onPress={() => go('/library')} />
-            <ListRow icon="moon" label="Tema" value={THEME_LABEL[pref]} chevron={false} onPress={() => setThemeOpen(true)} />
-            <ListRow icon="info" label="Hakkında" onPress={() => setAboutOpen(true)} />
+            <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8, marginHorizontal: 6 }} />
+            <ListRow icon="settings" label="Ayarlar" onPress={() => go('/profile')} />
           </ScrollView>
           <Button
             title="Çıkış yap"
@@ -93,8 +89,6 @@ export function ProfileDrawer({ visible, onClose }: { visible: boolean; onClose:
             }}
           />
         </Animated.View>
-        <ThemeSheet visible={themeOpen} onClose={() => setThemeOpen(false)} />
-        <AboutSheet visible={aboutOpen} onClose={() => setAboutOpen(false)} />
       </Modal>
     </>
   );

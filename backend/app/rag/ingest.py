@@ -147,7 +147,7 @@ def maybe_summarize(doc_id: int) -> None:
     first = db.fetch_all("SELECT content FROM chunks WHERE document_id = %s ORDER BY ord LIMIT 4", (doc_id,))
     text = "\n".join(r["content"] for r in first)[:5000]
     summary = ""
-    if get_settings().llm_enabled:
+    if gemini.active():
         try:
             summary = gemini._generate(
                 get_settings().gemini_fast_model,
@@ -200,7 +200,7 @@ def process_document(doc_id: int, reparse: bool = True) -> None:
         if reparse or doc["chunk_count"] == 0:
             parse_and_store(doc_id)
         maybe_summarize(doc_id)
-        if not get_settings().llm_enabled:
+        if not gemini.active():
             _set_status(doc_id, "lexical_only")
             return
         _set_status(doc_id, "embedding")
@@ -255,7 +255,8 @@ class IngestWorker:
         while True:
             doc_id, reparse = self.q.get()
             try:
-                process_document(doc_id, reparse)
+                with gemini.background_mode():  # kota dolunca bekleyip devam et
+                    process_document(doc_id, reparse)
             finally:
                 with self._lock:
                     self._pending.discard(doc_id)

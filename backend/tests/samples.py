@@ -133,6 +133,19 @@ def make_easa(path: Path) -> Path:
     return path
 
 
+def make_camo(path: Path) -> Path:
+    """Part-M / Part-CAMO tipi harf önekli atıflar: "M.A.201", "CAMO.A.300"."""
+    w = Writer(path, "SHT-CAM Rev.08")
+    w.line("M.A.201 Responsibilities", bold=True)
+    w.para("The owner shall be responsible for the continuing airworthiness of an aircraft. " + LOREM)
+    w.line("M.A.302 Aircraft maintenance programme", bold=True)
+    w.para("Maintenance of each aircraft shall be organised in accordance with an aircraft maintenance programme. " + LOREM)
+    w.line("CAMO.A.300 Continuing airworthiness management exposition", bold=True)
+    w.para("The organisation shall provide an exposition containing the information specified in this point. " + LOREM)
+    w.save()
+    return path
+
+
 def make_unstructured(path: Path) -> Path:
     w = Writer(path, "Bulletin")
     for _ in range(6):

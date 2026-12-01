@@ -19,7 +19,7 @@ const EXAMPLES = [
   { title: 'Yazılım güvence seviyeleri', sub: 'FAA • AC 20-115D', q: 'DO-178C yazılım seviyeleri (Level A-E) nasıl belirlenir ve AC 20-115D ne öngörür?' },
   { title: 'Tehlike şiddet kategorileri', sub: 'DoD • MIL-STD-882E', q: 'MIL-STD-882E\'ye göre tehlike şiddet ve olasılık kategorileri nelerdir?' },
   { title: 'Bakım kuruluşu personel şartları', sub: 'SHGM • SHT-145', q: 'SHT-145\'e göre onaylı bakım kuruluşunda sorumlu müdür ve sertifikalandırma personeli şartları nelerdir?' },
-  { title: 'EMI emisyon testleri', sub: 'DoD • MIL-STD-461G', q: 'MIL-STD-461G RE102 ışınım emisyonu testi neyi ölçer ve hangi limitler uygulanır?' },
+  { title: 'Çok çekirdekli işlemciler', sub: 'FAA • AC 20-193', q: 'AC 20-193\'e göre çok çekirdekli işlemci (multi-core) kullanımında hangi girişim (interference) analizleri gerekir?' },
 ];
 
 let tempId = -1;
@@ -42,10 +42,12 @@ export interface ChatViewHandle {
 export function ChatView({
   conversationId: initialId,
   initialProjectId,
+  initialQuestion,
   onConversation,
 }: {
   conversationId?: number | null;
   initialProjectId?: number | null;
+  initialQuestion?: string;
   onConversation?: (c: { id: number; title: string; starred?: boolean }) => void;
 }) {
   const { colors } = useTheme();
@@ -120,6 +122,16 @@ export function ChatView({
     },
     [input, sending, conversationId, project, issuer, qc, onConversation],
   );
+
+  // Standartlar ekranından "Asistana sor" ile gelindiyse soruyu bir kez gönder
+  const askedInitial = useRef(false);
+  useEffect(() => {
+    if (initialQuestion && !askedInitial.current && !initialId) {
+      askedInitial.current = true;
+      void send(initialQuestion);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuestion]);
 
   const toggleSaved = async (m: Message) => {
     const next = !m.saved;
@@ -233,23 +245,36 @@ export function ChatView({
       )}
 
       <View style={[styles.composerBar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: 10 + (inset > 0 ? inset : safe.bottom) }]}>
-        <View style={styles.contextRow}>
-          <Pressable onPress={() => setPickerOpen(true)} style={[styles.ctx, { borderColor: project ? colors.primary : colors.border }]} accessibilityRole="button">
-            <Feather name="briefcase" size={12} color={project ? colors.primary : colors.textMuted} />
-            <AppText variant="caption" color={project ? colors.primary : colors.textMuted} numberOfLines={1} style={{ maxWidth: 170 }}>
-              {project ? project.name : 'Proje: Genel'}
-            </AppText>
-            <Feather name="chevron-down" size={12} color={project ? colors.primary : colors.textMuted} />
-          </Pressable>
-          {issuer ? (
-            <Pressable onPress={() => setIssuer(null)} style={[styles.ctx, { borderColor: colors.primary }]} accessibilityLabel="Kaynak filtresini kaldır">
-              <Feather name="filter" size={12} color={colors.primary} />
-              <AppText variant="caption" color={colors.primary}>{issuer}</AppText>
-              <Feather name="x" size={12} color={colors.primary} />
+        {project || issuer ? (
+          <View style={styles.contextRow}>
+            {project ? (
+              <Pressable onPress={() => setProject(null)} style={[styles.ctx, { borderColor: colors.primary }]} accessibilityLabel="Proje bağlamını kaldır">
+                <Feather name="briefcase" size={12} color={colors.primary} />
+                <AppText variant="caption" color={colors.primary} numberOfLines={1} style={{ maxWidth: 190 }}>{project.name}</AppText>
+                <Feather name="x" size={12} color={colors.primary} />
+              </Pressable>
+            ) : null}
+            {issuer ? (
+              <Pressable onPress={() => setIssuer(null)} style={[styles.ctx, { borderColor: colors.primary }]} accessibilityLabel="Kaynak filtresini kaldır">
+                <Feather name="filter" size={12} color={colors.primary} />
+                <AppText variant="caption" color={colors.primary}>{`Yalnızca ${issuer}`}</AppText>
+                <Feather name="x" size={12} color={colors.primary} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+        <View style={[styles.composer, { backgroundColor: colors.surface, borderColor: focused ? colors.primary : colors.border, borderWidth: focused ? 1.5 : 1 }]}>
+          {projects.data?.length ? (
+            <Pressable
+              onPress={() => setPickerOpen(true)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Proje bağlamı seç"
+              style={({ pressed }) => [styles.ctxBtn, { backgroundColor: project ? colors.primarySoft : 'transparent', opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Feather name="briefcase" size={17} color={project ? colors.primary : colors.textMuted} />
             </Pressable>
           ) : null}
-        </View>
-        <View style={[styles.composer, { backgroundColor: colors.surface, borderColor: focused ? colors.primary : colors.border, borderWidth: focused ? 1.5 : 1 }]}>
           <TextInput
             value={input}
             onChangeText={setInput}
@@ -397,7 +422,8 @@ const styles = StyleSheet.create({
   composerBar: { paddingHorizontal: space.md, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, gap: 8 },
   contextRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   ctx: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 10, height: 26 },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, borderRadius: radius.md, paddingLeft: 14, paddingRight: 6, paddingVertical: 6 },
-  input: { flex: 1, ...type.body, maxHeight: 120, minHeight: 36, paddingTop: Platform.OS === 'ios' ? 8 : 6, paddingBottom: 6 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, borderRadius: radius.md, paddingLeft: 8, paddingRight: 6, paddingVertical: 6 },
+  ctxBtn: { width: 34, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, ...type.body, maxHeight: 120, minHeight: 36, paddingLeft: 6, paddingTop: Platform.OS === 'ios' ? 8 : 6, paddingBottom: 6, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
   send: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 });

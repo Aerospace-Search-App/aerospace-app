@@ -16,6 +16,7 @@ import type {
   ProjectInput,
   Recommendation,
   SavedItem,
+  SearchResult,
   SourceDetail,
   TokenResponse,
   User,
@@ -26,19 +27,29 @@ const SERVER_KEY = 'aerostd.server';
 
 /**
  * API adresi önceliği:
- *  1) Uygulamada Profil → Sunucu adresi ile girilen değer
+ *  1) Uygulamada Ayarlar → Sunucu adresi ile girilen değer
  *  2) EXPO_PUBLIC_API_URL ortam değişkeni
- *  3) Expo Go'nun bağlandığı bilgisayarın IP'si (hostUri) + :8000  → ek ayar gerekmez
+ *  3) Expo Go'da: uygulamanın yüklendiği Metro adresi (hostUri). Metro, /api isteklerini bilgisayardaki
+ *     backend'e iletir (mobile/metro.config.js). Aynı Wi-Fi'da "http://192.168.x.x:8081", ders modunda
+ *     (tünel) "https://xxxx.exp.direct" olur → ek ayar gerekmez.
  */
 function detectDefaultBaseUrl(): string {
   const env = process.env.EXPO_PUBLIC_API_URL;
   if (env) return env.replace(/\/$/, '');
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    // Geliştirme sunucusundan (Metro) açılan web sürümü: API aynı adreste (/api → backend vekili).
+    // Böylece telefon tarayıcısında da (Expo Go olmadan, aynı Wi-Fi veya tünel) çalışır.
+    if (__DEV__) return window.location.origin;
     return `${window.location.protocol}//${window.location.hostname}:${API_PORT}`;
   }
-  const hostUri = Constants.expoConfig?.hostUri ?? '';
-  const host = hostUri.split(':')[0];
-  if (host && !host.includes('exp.direct')) return `http://${host}:${API_PORT}`;
+  const hostUri = (Constants.expoConfig?.hostUri ?? '').replace(/\/.*$/, '');
+  if (hostUri) {
+    const [host, port] = hostUri.split(':');
+    const isLocal = /^(\d{1,3}(\.\d{1,3}){3}|localhost|\[?[0-9a-f:]+\]?)$/i.test(host) || host.endsWith('.local');
+    // Port belirtilmemiş, IP olmayan adres = tünel (HTTPS)
+    const scheme = port || isLocal ? 'http' : 'https';
+    return `${scheme}://${hostUri}`;
+  }
   return `http://localhost:${API_PORT}`;
 }
 
@@ -106,7 +117,7 @@ async function request<T>(method: string, path: string, body?: unknown, timeoutM
       0,
       aborted
         ? 'Sunucu zamanında yanıt vermedi. Lütfen tekrar deneyin.'
-        : `Sunucuya bağlanılamadı (${baseUrl}). Bilgisayar ile telefon aynı Wi-Fi ağında mı ve backend çalışıyor mu?`,
+        : `Sunucuya bağlanılamadı (${baseUrl}). Bilgisayarda AeroStandart başlatıcısı açık mı? Aynı Wi-Fi'da değilseniz başlatıcıda "Ders modu"nu seçin.`,
     );
   } finally {
     clearTimeout(timer);
@@ -139,6 +150,8 @@ export const endpoints = {
     post<TokenResponse>('/api/auth/register', { username, email, password, accept_terms }),
   me: () => get<User>('/api/auth/me'),
   updateMe: (body: { username?: string; full_name?: string }) => patch<User>('/api/auth/me', body),
+  changePassword: (current_password: string, new_password: string) =>
+    post<void>('/api/auth/password', { current_password, new_password }),
   issuers: () => get<Issuer[]>('/api/meta/issuers'),
 
   domains: () => get<Domain[]>('/api/meta/domains'),
@@ -149,6 +162,11 @@ export const endpoints = {
   document: (id: number) => get<DocumentItem>(`/api/documents/${id}`),
   clauses: (id: number) => get<ClauseItem[]>(`/api/documents/${id}/clauses`),
   source: (chunkId: number) => get<SourceDetail>(`/api/chunks/${chunkId}`),
+  search: (q: string, params: { category?: string; issuer?: string; document_id?: number; limit?: number; offset?: number } = {}) => {
+    const qs = new URLSearchParams({ q });
+    for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    return get<SearchResult>(`/api/search?${qs.toString()}`);
+  },
 
   chat: (message: string, opts: { conversation_id?: number | null; project_id?: number | null; issuer?: string | null } = {}) =>
     post<ChatResponse>(

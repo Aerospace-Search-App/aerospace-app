@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from .. import db
 from ..deps import USER_COLS, get_current_user
-from ..schemas import LoginIn, MeUpdate, RegisterIn, TokenOut, UserOut
+from ..schemas import LoginIn, MeUpdate, PasswordChangeIn, RegisterIn, TokenOut, UserOut
 from ..security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["Kimlik doğrulama"])
@@ -61,3 +61,13 @@ def update_me(body: MeUpdate, user: dict = Depends(get_current_user)):
         sets = ", ".join(f"{k} = %({k})s" for k in data)
         db.execute(f"UPDATE users SET {sets} WHERE id = %(id)s", {**data, "id": user["id"]})
     return db.fetch_one(f"SELECT {USER_COLS} FROM users WHERE id = %s", (user["id"],))
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT, summary="Şifre değiştir")
+def change_password(body: PasswordChangeIn, user: dict = Depends(get_current_user)):
+    row = db.fetch_one("SELECT password_hash FROM users WHERE id = %s", (user["id"],))
+    if not row or not verify_password(body.current_password, row["password_hash"]):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mevcut şifre hatalı")
+    if body.current_password == body.new_password:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Yeni şifre mevcut şifreden farklı olmalı")
+    db.execute("UPDATE users SET password_hash = %s WHERE id = %s", (hash_password(body.new_password), user["id"]))

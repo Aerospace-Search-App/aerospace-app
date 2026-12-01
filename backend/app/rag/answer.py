@@ -54,11 +54,11 @@ def answer_question(
     s = get_settings()
     t0 = time.perf_counter()
 
-    analysis = gemini.analyze_query(question, history) if s.llm_enabled else None
+    analysis = gemini.analyze_query(question, history) if gemini.active() else None
     standalone = analysis["standalone"] if analysis else question
     terms = analysis["terms"] if analysis else []
     codes = analysis["codes"] if analysis else []
-    qvec = gemini.embed_query(standalone) if s.llm_enabled else None
+    qvec = gemini.embed_query(standalone) if gemini.active() else None
 
     opts = SearchOptions(
         k=s.retrieval_k,
@@ -66,6 +66,7 @@ def answer_question(
         issuer=issuer or None,
         boost_domains=(project or {}).get("domains") or [],
         boost_document_ids=boost_document_ids or [],
+        max_per_doc=3,  # bağlamda kaynak çeşitliliği
     )
     hits, info = hybrid_search(standalone, opts, extra_terms=terms, codes=codes, query_vec=qvec)
 
@@ -82,8 +83,10 @@ def answer_question(
         meta["latency_ms"] = int((time.perf_counter() - t0) * 1000)
         return NO_HIT, [], meta
 
-    if not s.llm_enabled:
-        text = _extractive_answer(hits, "Gemini API anahtarı tanımlı olmadığı için özet cevap üretilemedi.")
+    if not gemini.active():
+        why = ("Gemini API anahtarı tanımlı olmadığı için" if not s.llm_enabled
+               else "Gemini şu an kullanılamadığı için (anahtar reddedildi)")
+        text = _extractive_answer(hits, f"{why} özet cevap üretilemedi; ilgili maddeler aşağıda.")
         cites = [_citation(i, h) for i, h in enumerate(hits[:4], start=1)]
         meta["latency_ms"] = int((time.perf_counter() - t0) * 1000)
         return text, cites, meta
@@ -92,8 +95,14 @@ def answer_question(
         text = gemini.generate_answer(standalone, hits, history, project)
         meta["model"] = s.gemini_model
     except Exception as e:
-        log.exception("Cevap üretimi başarısız")
-        text = _extractive_answer(hits, f"Model şu an cevap üretemedi ({e.__class__.__name__}).")
+        if gemini.is_quota_error(e):
+            log.warning("Cevap üretimi: Gemini kotası dolu, alıntı cevaba geçildi")
+            note = ("Gemini kotası şu an dolu (ücretsiz katman sınırı; standartlar arka planda indeksleniyorsa "
+                    "kota oraya gidiyor). Birkaç dakika sonra tekrar sorarsanız özet cevap gelir; şimdilik ilgili maddeler:")
+        else:
+            log.exception("Cevap üretimi başarısız")
+            note = f"Model şu an cevap üretemedi ({e.__class__.__name__})."
+        text = _extractive_answer(hits, note)
         cites = [_citation(i, h) for i, h in enumerate(hits[:4], start=1)]
         meta["latency_ms"] = int((time.perf_counter() - t0) * 1000)
         return text, cites, meta

@@ -136,7 +136,8 @@ export function ServerDialog({ visible, onClose, onSaved }: { visible: boolean; 
         <Pressable style={[styles.dialog, { backgroundColor: colors.surface }]} onPress={() => {}}>
           <AppText variant="heading">Sunucu adresi</AppText>
           <AppText variant="small" color={colors.textMuted}>
-            Backend'in çalıştığı bilgisayarın yerel IP adresi ve 8000 portu. Telefon ve bilgisayar aynı Wi-Fi ağında olmalı.
+            Normalde boş bırakın: uygulama, QR ile açıldığı bilgisayarı otomatik bulur. Yalnızca farklı bir sunucu
+            kullanacaksanız adres girin (ör. aynı Wi-Fi'da bilgisayarın IP'si ve 8000 portu).
           </AppText>
           <TextField value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url"
             placeholder="http://192.168.1.20:8000" icon="server" />

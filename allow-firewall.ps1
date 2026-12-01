@@ -1,4 +1,14 @@
-﻿# Yönetici olarak çalıştırın: telefonun bilgisayardaki API (8000) ve Metro (8081) portlarına erişmesine izin verir.
-New-NetFirewallRule -DisplayName 'AeroStandart API 8000' -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Private,Domain | Out-Null
-New-NetFirewallRule -DisplayName 'AeroStandart Metro 8081' -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow -Profile Private,Domain | Out-Null
-Write-Host 'Güvenlik duvarı kuralları eklendi (8000, 8081).' -ForegroundColor Green
+﻿# Yönetici olarak çalışır (başlatıcı gerekirse kendisi çağırır): telefonun bilgisayardaki Metro (8081)
+# ve API (8000) portlarına erişmesine izin verir. Okul/kafe Wi-Fi'ları Windows'ta genelde "Ortak" ağ
+# sayıldığından Metro kuralı tüm ağ profilleri için eklenir.
+$rules = @(
+    @{ Name = 'AeroStandart Metro 8081 (tum aglar)'; Port = 8081; Profile = 'Any' },
+    @{ Name = 'AeroStandart API 8000'; Port = 8000; Profile = 'Private,Domain' }
+)
+foreach ($r in $rules) {
+    if (-not (Get-NetFirewallRule -DisplayName $r.Name -ErrorAction SilentlyContinue)) {
+        New-NetFirewallRule -DisplayName $r.Name -Direction Inbound -Protocol TCP -LocalPort $r.Port -Action Allow -Profile $r.Profile | Out-Null
+    }
+}
+Write-Host 'Güvenlik duvarı kuralları hazır (8081, 8000).' -ForegroundColor Green
+Start-Sleep -Seconds 2

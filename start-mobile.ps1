@@ -23,8 +23,8 @@ if (-not (Test-Path 'node_modules')) {
 
 $ip = Get-LanIp
 $env:REACT_NATIVE_PACKAGER_HOSTNAME = $ip
-$env:EXPO_PUBLIC_API_URL = "http://${ip}:8000"
-Write-Host "Bilgisayar IP: $ip  ->  API: $env:EXPO_PUBLIC_API_URL" -ForegroundColor Green
-Write-Host 'Telefonda Expo Go ile QR kodu okutun (telefon ve bilgisayar aynı Wi-Fi ağında olmalı).'
+Remove-Item Env:EXPO_PUBLIC_API_URL -ErrorAction SilentlyContinue  # API, Metro üzerinden (metro.config.js)
+Write-Host "Bilgisayar IP: $ip" -ForegroundColor Green
+Write-Host 'Telefonda Expo Go ile QR kodu okutun (telefon ve bilgisayar aynı Wi-Fi ağında olmalı). Daha kolayı: AeroStandart.bat'
 Write-Host ''
-npx expo start --clear
+node (Join-Path $PWD 'node_modules\expo\bin\cli') start --clear
