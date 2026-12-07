@@ -3,23 +3,26 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { endpoints } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import type { Citation, Message, Project } from '../lib/types';
 import { useKeyboardInset } from '../lib/useKeyboardInset';
 import { fonts, radius, space, type, useTheme } from '../theme';
+import { router } from 'expo-router';
 import { AnswerText } from './AnswerText';
+import { DidYouKnow } from './DidYouKnow';
 import { SourceSheet } from './overlays';
 import { ProjectPicker } from './ProjectPicker';
-import { AppText, Card, Chip, ErrorBox, Eyebrow, IconTile, InfoNote, Loading, Star, Tag, TypingDots } from './ui';
+import { AppText, Button, Card, Chip, ErrorBox, Eyebrow, Loading, Sheet, Star, Tag, TypingDots } from './ui';
 
 const EXAMPLES = [
-  { title: 'Yazılım güvence seviyeleri', sub: 'FAA • AC 20-115D', q: 'DO-178C yazılım seviyeleri (Level A-E) nasıl belirlenir ve AC 20-115D ne öngörür?' },
-  { title: 'Tehlike şiddet kategorileri', sub: 'DoD • MIL-STD-882E', q: 'MIL-STD-882E\'ye göre tehlike şiddet ve olasılık kategorileri nelerdir?' },
-  { title: 'Bakım kuruluşu personel şartları', sub: 'SHGM • SHT-145', q: 'SHT-145\'e göre onaylı bakım kuruluşunda sorumlu müdür ve sertifikalandırma personeli şartları nelerdir?' },
-  { title: 'Çok çekirdekli işlemciler', sub: 'FAA • AC 20-193', q: 'AC 20-193\'e göre çok çekirdekli işlemci (multi-core) kullanımında hangi girişim (interference) analizleri gerekir?' },
+  { title: 'Yazılım seviyeleri', sub: 'FAA • AC 20-115D', q: 'DO-178C yazılım seviyeleri nasıl belirlenir ve AC 20-115D ne öngörür?' },
+  { title: 'RE102 emisyon testi', sub: 'DoD • MIL-STD-461G', q: 'MIL-STD-461G RE102 testi neyi ölçer ve hangi frekans aralığında uygulanır?' },
+  { title: 'Bakım personeli', sub: 'SHGM • SHT-145', q: 'SHT-145\'e göre onaylı bakım kuruluşunda sorumlu müdür ve sertifikalandırma personeli şartları nelerdir?' },
+  { title: 'Çok çekirdek', sub: 'FAA • AC 20-193', q: 'AC 20-193\'e göre çok çekirdekli işlemci kullanımında hangi girişim analizleri gerekir?' },
 ];
 
 let tempId = -1;
@@ -62,6 +65,8 @@ export function ChatView({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sheet, setSheet] = useState<Citation | null>(null);
   const listRef = useRef<FlatList<Message>>(null);
+  const inputRef = useRef<TextInputInstance>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
   const lastQuestion = useRef('');
   const { ref: rootRef, inset } = useKeyboardInset();
   const safe = useSafeAreaInsets();
@@ -149,41 +154,18 @@ export function ChatView({
   const lastAssistant = [...messages].reverse().find((m) => m.role === 'assistant' && !m.pending && !m.failed);
 
   const empty = (
-    <View style={{ gap: space.lg }}>
-      <View style={[styles.hero, { backgroundColor: colors.hero }]}>
-        <View pointerEvents="none" style={styles.rings}>
-          {[150, 110, 70].map((s) => (
-            <View key={s} style={{ position: 'absolute', width: s, height: s, borderRadius: s / 2, borderWidth: 1, borderColor: colors.primary, opacity: 0.12 }} />
-          ))}
-        </View>
-        <Eyebrow>RAG destekli standart arama</Eyebrow>
-        <AppText variant="display" style={{ fontSize: 26, lineHeight: 32 }}>Hangi standardı arıyorsun?</AppText>
-        <AppText variant="small" color={colors.textMuted}>
-          {issuerList.length ? `${issuerList.join(', ')} kaynaklarında madde bazlı arama yapın.` : 'Kaynak, madde ve sürüm bilgileriyle yanıt alın.'}
+    <View style={{ gap: space.xl, flexGrow: 1, justifyContent: 'center' }}>
+      <View style={{ gap: 6 }}>
+        <AppText variant="display" style={{ textAlign: 'center' }}>Nasıl yardımcı olayım?</AppText>
+        <AppText variant="small" color={colors.textMuted} style={{ textAlign: 'center' }}>
+          Her cevap standart, madde ve sayfa bilgisiyle gelir.
         </AppText>
       </View>
-      {issuerList.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          <Chip label="Tümü" selected={!issuer} onPress={() => setIssuer(null)} />
-          {issuerList.map((i) => (
-            <Chip key={i} label={i} selected={issuer === i} onPress={() => setIssuer(issuer === i ? null : i)} />
-          ))}
-        </ScrollView>
-      ) : null}
-      <AppText variant="heading" style={{ marginTop: space.sm }}>Örnek sorular</AppText>
-      <View style={{ gap: 10 }}>
-        {EXAMPLES.map((e) => (
-          <Card key={e.title} onPress={() => send(e.q)} style={styles.example}>
-            <IconTile icon="arrow-up-right" size={38} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="label">{e.title}</AppText>
-              <AppText variant="caption" color={colors.textMuted}>{e.sub}</AppText>
-            </View>
-            <Feather name="chevron-right" size={18} color={colors.textSubtle} />
-          </Card>
-        ))}
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Button title="Sor" icon="message-circle" onPress={() => inputRef.current?.focus()} style={{ flex: 1 }} />
+        <Button title="Öğren" icon="award" variant="soft" onPress={() => router.push('/learn')} style={{ flex: 1 }} />
       </View>
-      <InfoNote>Belge, madde ve sürüm bilgileri görünür kalır.</InfoNote>
+      <DidYouKnow onAsk={(q) => send(q)} />
     </View>
   );
 
@@ -245,6 +227,13 @@ export function ChatView({
       )}
 
       <View style={[styles.composerBar, { backgroundColor: colors.surface, borderTopColor: colors.border, paddingBottom: 10 + (inset > 0 ? inset : safe.bottom) }]}>
+        {!messages.length && !initialId ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+            {EXAMPLES.map((e) => (
+              <Chip key={e.title} label={e.title} onPress={() => send(e.q)} />
+            ))}
+          </ScrollView>
+        ) : null}
         {project || issuer ? (
           <View style={styles.contextRow}>
             {project ? (
@@ -275,7 +264,19 @@ export function ChatView({
               <Feather name="briefcase" size={17} color={project ? colors.primary : colors.textMuted} />
             </Pressable>
           ) : null}
+          {issuerList.length ? (
+            <Pressable
+              onPress={() => setFilterOpen(true)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Kaynak filtresi"
+              style={({ pressed }) => [styles.ctxBtn, { backgroundColor: issuer ? colors.primarySoft : 'transparent', opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Feather name="filter" size={17} color={issuer ? colors.primary : colors.textMuted} />
+            </Pressable>
+          ) : null}
           <TextInput
+            ref={inputRef}
             value={input}
             onChangeText={setInput}
             onFocus={() => setFocused(true)}
@@ -283,6 +284,7 @@ export function ChatView({
             placeholder={messages.length ? 'Takip sorusu sorun...' : 'Bir standart veya madde sorun...'}
             placeholderTextColor={colors.textSubtle}
             multiline
+            numberOfLines={Platform.OS === 'web' ? 1 : undefined}
             maxLength={2000}
             style={[styles.input, { color: colors.text }]}
             onSubmitEditing={Platform.OS === 'web' ? () => send() : undefined}
@@ -303,6 +305,21 @@ export function ChatView({
 
       <ProjectPicker visible={pickerOpen} selectedId={project?.id ?? null} onSelect={setProject} onClose={() => setPickerOpen(false)} />
       <SourceSheet citation={sheet} onClose={() => setSheet(null)} />
+      <Sheet visible={filterOpen} onClose={() => setFilterOpen(false)} title="Hangi kaynakta aransın?" showClose>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {[null, ...issuerList].map((i) => (
+            <Chip
+              key={i ?? 'all'}
+              label={i ?? 'Tümü'}
+              selected={issuer === i}
+              onPress={() => {
+                setIssuer(i);
+                setFilterOpen(false);
+              }}
+            />
+          ))}
+        </View>
+      </Sheet>
     </View>
   );
 }
@@ -323,6 +340,7 @@ function AssistantMessage({
   const { colors } = useTheme();
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const guest = useAuth().user?.role === 'guest';
   const byN = useMemo(() => new Map(message.citations.map((c) => [c.n, c])), [message.citations]);
 
   if (message.pending) {
@@ -336,7 +354,7 @@ function AssistantMessage({
   if (message.failed) return <ErrorBox message={message.content} onRetry={onRetry} />;
 
   const scanned = message.meta?.sources_scanned ?? message.citations.length;
-  const visibleSources = expanded ? message.citations : message.citations.slice(0, 1);
+  const visibleSources = expanded ? message.citations : [];
 
   return (
     <View style={{ gap: space.md }}>
@@ -358,20 +376,23 @@ function AssistantMessage({
           </View>
         ) : null}
         <View style={styles.actions}>
-          <Action icon="star" label={message.saved ? 'Kaydedildi' : 'Kaydet'} active={message.saved} onPress={onToggleSave} />
+          {!guest ? (
+            <Action icon="star" label={message.saved ? 'Kaydı kaldır' : 'Kaydet'} iconOnly active={message.saved} onPress={onToggleSave} />
+          ) : null}
           <Action
             icon={copied ? 'check' : 'copy'}
             label={copied ? 'Kopyalandı' : 'Kopyala'}
+            iconOnly
             onPress={async () => {
               await Clipboard.setStringAsync(message.content.replace(/\*\*/g, ''));
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             }}
           />
-          {message.citations.length > 1 ? (
+          {message.citations.length ? (
             <Action
               icon={expanded ? 'chevron-up' : 'layers'}
-              label={expanded ? 'Kaynakları gizle' : `Kaynakları göster (${message.citations.length})`}
+              label={expanded ? 'Gizle' : `${message.citations.length} kaynak`}
               onPress={() => setExpanded((e) => !e)}
             />
           ) : null}
@@ -393,27 +414,24 @@ function AssistantMessage({
           </View>
         </Card>
       ))}
-      {showDisclaimer ? <InfoNote tone="warning">Operasyonel kararlar için güncel resmî metni doğrulayın.</InfoNote> : null}
+      {showDisclaimer ? <AppText variant="caption" color={colors.textSubtle}>Güncel resmî metni doğrulayın.</AppText> : null}
     </View>
   );
 }
 
-function Action({ icon, label, onPress, active }: { icon: React.ComponentProps<typeof Feather>['name']; label: string; onPress: () => void; active?: boolean }) {
+function Action({ icon, label, onPress, active, iconOnly }: { icon: React.ComponentProps<typeof Feather>['name']; label: string; onPress: () => void; active?: boolean; iconOnly?: boolean }) {
   const { colors } = useTheme();
   const color = active ? colors.primary : colors.textMuted;
   return (
-    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]} accessibilityRole="button">
-      {icon === 'star' ? <Star filled={active} size={13} color={color} /> : <Feather name={icon} size={13} color={color} />}
-      <AppText variant="caption" color={color} style={{ fontFamily: fonts.medium }}>{label}</AppText>
+    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]} accessibilityRole="button" accessibilityLabel={label}>
+      {icon === 'star' ? <Star filled={active} size={16} color={color} /> : <Feather name={icon} size={16} color={color} />}
+      {iconOnly ? null : <AppText variant="caption" color={color} style={{ fontFamily: fonts.medium }}>{label}</AppText>}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   list: { padding: space.lg, gap: space.lg, paddingBottom: space.xl, flexGrow: 1 },
-  hero: { borderRadius: 18, padding: 20, gap: 8, overflow: 'hidden' },
-  rings: { position: 'absolute', right: -40, top: -30, width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
-  example: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   userBubble: { alignSelf: 'flex-end', maxWidth: '82%', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16 },
   assistant: { borderRadius: 14, borderWidth: 1, borderLeftWidth: 3, padding: 14, gap: 10 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

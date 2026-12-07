@@ -26,6 +26,7 @@ export function displayName(u: { full_name?: string | null; username?: string | 
 export function ProfileDrawer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { colors } = useTheme();
   const { user, signOut } = useAuth();
+  const guest = user?.role === 'guest';
   const insets = useSafeAreaInsets();
   const width = Math.min(Dimensions.get('window').width * 0.82, 360);
   const x = useRef(new Animated.Value(-width)).current;
@@ -69,19 +70,20 @@ export function ProfileDrawer({ visible, onClose }: { visible: boolean; onClose:
             <Avatar name={displayName(user)} size={50} solid />
             <View style={{ flex: 1 }}>
               <AppText variant="heading" numberOfLines={1}>{displayName(user)}</AppText>
-              <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>{user?.email}</AppText>
+              <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>{guest ? 'Hesapsız deneme' : user?.email}</AppText>
             </View>
           </View>
           <ScrollView contentContainerStyle={{ gap: 2, paddingTop: space.md }}>
             <ListRow icon="book-open" label="Standartlar" onPress={() => go('/library')} />
             <ListRow icon="message-square" label="Sohbetler" onPress={() => go('/history')} />
-            <ListRow icon="star" label="Kaydedilenler" onPress={() => go('/saved')} />
-            <ListRow icon="briefcase" label="Projelerim" onPress={() => go('/projects')} />
-            <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8, marginHorizontal: 6 }} />
-            <ListRow icon="settings" label="Ayarlar" onPress={() => go('/profile')} />
+            {!guest ? <ListRow icon="star" label="Kaydedilenler" onPress={() => go('/saved')} /> : null}
+            {!guest ? <ListRow icon="briefcase" label="Projelerim" onPress={() => go('/projects')} /> : null}
+            <ListRow icon="award" label="Eğitim" onPress={() => go('/learn')} />
+            {!guest ? <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 8, marginHorizontal: 6 }} /> : null}
+            {!guest ? <ListRow icon="settings" label="Ayarlar" onPress={() => go('/profile')} /> : null}
           </ScrollView>
           <Button
-            title="Çıkış yap"
+            title={guest ? 'Giriş ekranına dön' : 'Çıkış yap'}
             variant="soft"
             onPress={() => {
               onClose();
@@ -145,7 +147,7 @@ export function AboutSheet({ visible, onClose }: { visible: boolean; onClose: ()
       <View style={[styles.infoBox, { backgroundColor: colors.bg }]}>
         <AppText variant="small">Sürüm: {Constants.expoConfig?.version ?? '1.0.0'}</AppText>
         <AppText variant="small">Yüklü standart: {health.data?.documents ?? '—'}</AppText>
-        <AppText variant="small">Arama: {health.data ? (health.data.llm_enabled ? 'Hibrit (anlamsal + tam metin)' : 'Tam metin') : '—'}</AppText>
+        <AppText variant="small">Arama: {health.data ? (health.data.llm_enabled ? 'Hibrit: anlamsal ve tam metin' : 'Tam metin') : '—'}</AppText>
       </View>
       <InfoNote tone="warning">Operasyonel kararlar için güncel resmî metni doğrulayın.</InfoNote>
     </Sheet>

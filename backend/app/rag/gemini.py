@@ -231,7 +231,7 @@ Kurallar:
 2. Her hükmü/iddiayı ilgili kaynağın numarasıyla köşeli parantez içinde belirt: [1], [2][4]. Numara uydurma.
 3. Kaynaklar soruyu karşılamıyorsa bunu açıkça söyle ve hangi standarda bakılması gerektiğini (biliyorsan) öner.
 4. Kullanıcının dilinde cevap ver (Türkçe soruya Türkçe). Standart kodlarını, madde numaralarını ve "shall/should"
-   gibi zorunluluk ifadelerini koru; gerekirse kısa İngilizce terimi parantezde ver.
+   gibi zorunluluk ifadelerini koru. Parantez içi açıklama kullanma. Doğru Türkçe yaz; "emission" için "emisyon" kullan.
 5. Biçim: önce 1-2 cümlelik doğrudan cevap, ardından gerekirse kısa madde işaretli liste ("- " ile).
    En fazla ~250 kelime. Başlık (#) kullanma; vurgu için **kalın** kullanabilirsin.
 6. "shall" zorunlu, "should" tavsiye niteliğindedir; bu farkı önemliyse belirt."""
@@ -362,3 +362,17 @@ def self_test() -> dict[str, Any]:
 
             worker.resume_unfinished()
     return dict(STATUS)
+
+
+def generate_json(prompt: str, system: str, max_tokens: int = 900) -> dict | None:
+    """Hızlı modelle JSON üretir; hata/kota/anahtar yoksa None (çağıran yedek içeriğe düşer)."""
+    s = get_settings()
+    if not active():
+        return None
+    try:
+        raw = _generate(s.gemini_fast_model, prompt, system, json_mode=True, temperature=0.3, max_tokens=max_tokens)
+        data = json.loads(re.sub(r"^```(json)?|```$", "", raw.strip()).strip())
+        return data if isinstance(data, dict) else None
+    except Exception as e:
+        log.warning("JSON üretimi başarısız: %s", e)
+        return None

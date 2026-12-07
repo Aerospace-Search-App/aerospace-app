@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from .. import db
 from ..deps import get_current_user
+from ..guest import require_member
 from ..schemas import SavedIn, SavedOut
 from .common import get_document, get_own_project
 
@@ -28,7 +29,7 @@ def list_saved(project_id: int | None = None, user: dict = Depends(get_current_u
 
 
 @router.post("", response_model=SavedOut, status_code=status.HTTP_201_CREATED, summary="Standart/madde kaydet")
-def save_item(body: SavedIn, user: dict = Depends(get_current_user)):
+def save_item(body: SavedIn, user: dict = Depends(require_member)):
     get_document(body.document_id)
     if body.chunk_id is not None:
         ok = db.fetch_one("SELECT 1 FROM chunks WHERE id = %s AND document_id = %s", (body.chunk_id, body.document_id))

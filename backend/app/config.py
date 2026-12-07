@@ -48,6 +48,15 @@ class Settings(BaseSettings):
 
     cors_origins: str = "*"
 
+    # Misafir girişi
+    guest_enabled: bool = True
+    guest_question_limit: int = 15          # misafir başına
+    guest_questions_per_hour: int = 300     # tüm misafirler
+    guest_accounts_per_hour: int = 200
+
+    # `npx expo export --platform web` çıktısı; varsa "/" adresinden sunulur
+    web_dir: Path = BASE_DIR.parent / "mobile" / "dist"
+
     @property
     def llm_enabled(self) -> bool:
         return bool(self.gemini_api_key.strip())

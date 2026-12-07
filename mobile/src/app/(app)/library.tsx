@@ -84,7 +84,7 @@ export default function StandardsScreen() {
             <SearchField
               value={search}
               onChangeText={setSearch}
-              placeholder="Kod, madde no veya konu (ör. 882, 145.A.30, yıldırım)"
+              placeholder="Kod, madde no veya konu: 882, 145.A.30, yıldırım"
               returnKeyType="search"
               onSubmitEditing={() => setQ(search.trim())}
               autoCorrect={false}
@@ -113,14 +113,14 @@ export default function StandardsScreen() {
             <Loading label={searching ? 'Aranıyor…' : 'Standartlar yükleniyor…'} />
           ) : active.isError ? undefined : noHits ? (
             <View style={{ gap: space.lg }}>
-              <EmptyState icon="search" title="Sonuç bulunamadı" message="Farklı bir terim, standart kodu (ör. AC 20-115D) veya madde numarası deneyin." />
+              <EmptyState icon="search" title="Sonuç bulunamadı" message="Farklı bir terim, AC 20-115D gibi bir standart kodu veya madde numarası deneyin." />
               <AskCard q={q} />
             </View>
           ) : (
             <EmptyState
               icon="book-open"
               title="Henüz standart yok"
-              message="Sunucu açılışta kamuya açık standartları indirir; birkaç dakika sonra tekrar bakın. Yönetim panelinden (http://<bilgisayar-ip>:8000/admin) PDF de yükleyebilirsiniz."
+              message="Sunucu açılışta kamuya açık standartları indirir; birkaç dakika sonra tekrar bakın. Yönetim panelinden PDF de yükleyebilirsiniz."
             />
           )
         }

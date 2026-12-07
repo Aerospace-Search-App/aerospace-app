@@ -11,10 +11,10 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import db
@@ -22,7 +22,7 @@ from .config import get_settings
 from .deps import require_admin
 from .rag import gemini
 from .rag.ingest import worker
-from .routers import admin, auth, chat, documents, projects, saved
+from .routers import admin, auth, chat, documents, learn, projects, saved
 from .seed import auto_seed, ensure_admin
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -76,7 +76,7 @@ async def validation_handler(request: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"detail": "; ".join(msgs)})
 
 
-for r in (auth.router, documents.router, chat.router, projects.router, saved.router, admin.router):
+for r in (auth.router, documents.router, chat.router, projects.router, saved.router, learn.router, admin.router):
     app.include_router(r)
 
 
@@ -97,9 +97,22 @@ def gemini_check(_: dict = Depends(require_admin)):
     return gemini.self_test()
 
 
-@app.get("/", include_in_schema=False)
-def root():
-    return RedirectResponse("/docs")
-
-
 app.mount("/admin", StaticFiles(directory=Path(__file__).parent / "static" / "admin", html=True), name="admin")
+
+WEB_DIR = get_settings().web_dir
+
+if (WEB_DIR / "index.html").is_file():
+    # Web sürümü: dosya varsa onu, yoksa index.html döner (uygulama içi yönlendirme). En sona eklenmeli.
+    @app.get("/{path:path}", include_in_schema=False)
+    def web_app(path: str):
+        if path.startswith("api/"):
+            raise HTTPException(404, "Bulunamadı")
+        root_dir = WEB_DIR.resolve()
+        target = (root_dir / path).resolve()
+        if path and target.is_relative_to(root_dir) and target.is_file():
+            return FileResponse(target)
+        return FileResponse(root_dir / "index.html")
+else:
+    @app.get("/", include_in_schema=False)
+    def root():
+        return RedirectResponse("/docs")

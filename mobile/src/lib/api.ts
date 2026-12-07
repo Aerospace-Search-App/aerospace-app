@@ -5,10 +5,12 @@ import { storage } from './storage';
 import type {
   ChatResponse,
   ClauseItem,
+  CoachReply,
   Conversation,
   ConversationDetail,
   DocumentItem,
   Domain,
+  Fact,
   Health,
   Issuer,
   SavedAnswer,
@@ -40,7 +42,8 @@ function detectDefaultBaseUrl(): string {
     // Geliştirme sunucusundan (Metro) açılan web sürümü: API aynı adreste (/api → backend vekili).
     // Böylece telefon tarayıcısında da (Expo Go olmadan, aynı Wi-Fi veya tünel) çalışır.
     if (__DEV__) return window.location.origin;
-    return `${window.location.protocol}//${window.location.hostname}:${API_PORT}`;
+    // Yayın sürümünü API'nin kendisi sunar (backend/app/main.py) → aynı adres
+    return window.location.origin;
   }
   const hostUri = (Constants.expoConfig?.hostUri ?? '').replace(/\/.*$/, '');
   if (hostUri) {
@@ -117,7 +120,7 @@ async function request<T>(method: string, path: string, body?: unknown, timeoutM
       0,
       aborted
         ? 'Sunucu zamanında yanıt vermedi. Lütfen tekrar deneyin.'
-        : `Sunucuya bağlanılamadı (${baseUrl}). Bilgisayarda AeroStandart başlatıcısı açık mı? Aynı Wi-Fi'da değilseniz başlatıcıda "Ders modu"nu seçin.`,
+        : `Sunucuya bağlanılamadı: ${baseUrl}. Bilgisayarda AeroStandart başlatıcısı açık mı? Aynı Wi-Fi'da değilseniz başlatıcıda "Ders modu"nu seçin.`,
     );
   } finally {
     clearTimeout(timer);
@@ -131,7 +134,7 @@ async function request<T>(method: string, path: string, body?: unknown, timeoutM
   }
   if (!res.ok) {
     if (res.status === 401 && token) onUnauthorized?.();
-    const detail = typeof data?.detail === 'string' ? data.detail : `İstek başarısız (${res.status})`;
+    const detail = typeof data?.detail === 'string' ? data.detail : `İstek başarısız: ${res.status}`;
     throw new ApiError(res.status, detail);
   }
   return data as T;
@@ -194,6 +197,12 @@ export const endpoints = {
   createProject: (body: ProjectInput) => post<Project>('/api/projects', body),
   updateProject: (id: number, body: ProjectInput) => put<Project>(`/api/projects/${id}`, body),
   deleteProject: (id: number) => del<void>(`/api/projects/${id}`),
+  learnFacts: (exclude: number[] = [], limit = 8) =>
+    get<Fact[]>(`/api/learn/facts?limit=${limit}${exclude.map((i) => `&exclude=${i}`).join('')}`),
+  guest: () => post<TokenResponse>('/api/auth/guest'),
+  learnStarters: () => get<string[]>('/api/learn/starters'),
+  learnCoach: (message: string, history: { role: 'user' | 'assistant'; content: string }[]) =>
+    post<CoachReply>('/api/learn/coach', { message, history }, 90000),
   recommendations: (id: number) => get<Recommendation[]>(`/api/projects/${id}/recommendations`),
 
   saved: (project_id?: number) => get<SavedItem[]>(`/api/saved${project_id ? `?project_id=${project_id}` : ''}`),

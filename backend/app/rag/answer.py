@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 
 NO_HIT = (
     "Yüklü standartlarda bu soruyla eşleşen bir madde bulamadım. Soruyu standart adı veya teknik terimle "
-    "(ör. \"DO-178C yapısal kapsam\", \"MIL-STD-461G RE102\") yeniden sorabilir ya da yönetim panelinden "
+    "— örneğin \"DO-178C yapısal kapsam\" veya \"MIL-STD-461G RE102\" — yeniden sorabilir ya da yönetim panelinden "
     "ilgili standardın PDF'ini ekleyebilirsin."
 )
 
@@ -97,8 +97,8 @@ def answer_question(
     except Exception as e:
         if gemini.is_quota_error(e):
             log.warning("Cevap üretimi: Gemini kotası dolu, alıntı cevaba geçildi")
-            note = ("Gemini kotası şu an dolu (ücretsiz katman sınırı; standartlar arka planda indeksleniyorsa "
-                    "kota oraya gidiyor). Birkaç dakika sonra tekrar sorarsanız özet cevap gelir; şimdilik ilgili maddeler:")
+            note = ("Gemini kotası şu an dolu; ücretsiz katman sınırı, standartlar arka planda indeksleniyorsa "
+                    "kota oraya gidiyor. Birkaç dakika sonra tekrar sorarsanız özet cevap gelir; şimdilik ilgili maddeler:")
         else:
             log.exception("Cevap üretimi başarısız")
             note = f"Model şu an cevap üretemedi ({e.__class__.__name__})."

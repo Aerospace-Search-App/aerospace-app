@@ -10,7 +10,8 @@ import { space, useTheme } from '../../theme';
 
 export default function LoginScreen() {
   const { colors } = useTheme();
-  const { signIn } = useAuth();
+  const { signIn, signInGuest } = useAuth();
+  const [guestLoading, setGuestLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +33,17 @@ export default function LoginScreen() {
       setError((e as Error).message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const continueAsGuest = async () => {
+    setGuestLoading(true);
+    setError(null);
+    try {
+      await signInGuest();
+    } catch (e) {
+      setError((e as Error).message);
+      setGuestLoading(false);
     }
   };
 
@@ -80,6 +92,7 @@ export default function LoginScreen() {
             <AppText variant="caption" color={colors.textSubtle}>veya</AppText>
             <View style={[styles.line, { backgroundColor: colors.border }]} />
           </View>
+          <Button title="Misafir olarak devam et" variant="secondary" onPress={continueAsGuest} loading={guestLoading} />
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
             <AppText variant="small" color={colors.textMuted}>Hesabınız yok mu?</AppText>
             <Link href="/register">

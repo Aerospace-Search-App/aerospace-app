@@ -14,6 +14,7 @@ export default function AppLayout() {
       <Stack.Screen name="library" />
       <Stack.Screen name="document/[id]" />
       <Stack.Screen name="source/[id]" />
+      <Stack.Screen name="learn" />
       <Stack.Screen name="projects" />
       <Stack.Screen name="project/[id]" />
       <Stack.Screen name="project/edit" options={{ presentation: 'modal' }} />

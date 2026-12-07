@@ -1,7 +1,10 @@
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from .. import db
 from ..deps import USER_COLS, get_current_user
+from ..guest import check_new_guest, require_member
 from ..schemas import LoginIn, MeUpdate, PasswordChangeIn, RegisterIn, TokenOut, UserOut
 from ..security import create_access_token, hash_password, verify_password
 
@@ -42,13 +45,25 @@ def login(body: LoginIn):
     return _token_out(row)
 
 
+@router.post("/guest", response_model=TokenOut, status_code=status.HTTP_201_CREATED, summary="Misafir olarak devam et")
+def guest():
+    check_new_guest()
+    user = db.fetch_one(
+        f"""INSERT INTO users (email, full_name, password_hash, role)
+            VALUES (%s, 'Misafir', %s, 'guest')
+            RETURNING {USER_COLS}""",
+        (f"misafir-{secrets.token_hex(8)}@misafir.local", hash_password(secrets.token_urlsafe(24))),
+    )
+    return _token_out(user)
+
+
 @router.get("/me", response_model=UserOut, summary="Oturumdaki kullanıcı")
 def me(user: dict = Depends(get_current_user)):
     return user
 
 
 @router.patch("/me", response_model=UserOut, summary="Profili güncelle (kullanıcı adı, ad soyad)")
-def update_me(body: MeUpdate, user: dict = Depends(get_current_user)):
+def update_me(body: MeUpdate, user: dict = Depends(require_member)):
     data = body.model_dump(exclude_none=True)
     if "username" in data:
         data["username"] = data["username"].strip()
@@ -64,7 +79,7 @@ def update_me(body: MeUpdate, user: dict = Depends(get_current_user)):
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT, summary="Şifre değiştir")
-def change_password(body: PasswordChangeIn, user: dict = Depends(get_current_user)):
+def change_password(body: PasswordChangeIn, user: dict = Depends(require_member)):
     row = db.fetch_one("SELECT password_hash FROM users WHERE id = %s", (user["id"],))
     if not row or not verify_password(body.current_password, row["password_hash"]):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mevcut şifre hatalı")

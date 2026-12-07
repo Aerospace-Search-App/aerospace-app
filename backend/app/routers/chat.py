@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from .. import db
 from ..deps import get_current_user
+from ..guest import limit_questions, require_member
 from ..rag import gemini
 from ..rag.answer import answer_question
 from ..schemas import ChatIn, ChatOut, ConversationDetail, ConversationOut, MessageOut, SavedAnswerOut
@@ -39,7 +40,7 @@ def _sources_of(citations: list[dict]) -> list[str]:
 
 
 @router.post("/chat", response_model=ChatOut, summary="Soru sor — kaynaklı cevap al")
-def chat(body: ChatIn, user: dict = Depends(get_current_user)):
+def chat(body: ChatIn, user: dict = Depends(limit_questions)):
     question = body.message.strip()
     if not question:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Mesaj boş olamaz")
@@ -138,7 +139,7 @@ def rename_conversation(conv_id: int, body: RenameIn, user: dict = Depends(get_c
 
 
 @router.put("/conversations/{conv_id}/star", status_code=status.HTTP_204_NO_CONTENT, summary="Sohbeti kaydet")
-def star_conversation(conv_id: int, user: dict = Depends(get_current_user)):
+def star_conversation(conv_id: int, user: dict = Depends(require_member)):
     _own_conversation(conv_id, user["id"])
     db.execute("UPDATE conversations SET starred_at = COALESCE(starred_at, now()) WHERE id = %s", (conv_id,))
 
@@ -168,7 +169,7 @@ def _own_answer(message_id: int, user_id: int) -> dict:
 
 
 @router.put("/messages/{message_id}/save", status_code=status.HTTP_204_NO_CONTENT, summary="Yanıtı kaydet")
-def save_answer(message_id: int, user: dict = Depends(get_current_user)):
+def save_answer(message_id: int, user: dict = Depends(require_member)):
     _own_answer(message_id, user["id"])
     db.execute("UPDATE messages SET saved_at = COALESCE(saved_at, now()) WHERE id = %s", (message_id,))
 

@@ -137,7 +137,7 @@ export function ServerDialog({ visible, onClose, onSaved }: { visible: boolean; 
           <AppText variant="heading">Sunucu adresi</AppText>
           <AppText variant="small" color={colors.textMuted}>
             Normalde boş bırakın: uygulama, QR ile açıldığı bilgisayarı otomatik bulur. Yalnızca farklı bir sunucu
-            kullanacaksanız adres girin (ör. aynı Wi-Fi'da bilgisayarın IP'si ve 8000 portu).
+            kullanacaksanız adres girin: aynı Wi-Fi'da bilgisayarın IP'si ve 8000 portu.
           </AppText>
           <TextField value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url"
             placeholder="http://192.168.1.20:8000" icon="server" />

@@ -106,6 +106,10 @@ Havacılık/savunma standartları **hiyerarşik madde numaralarıyla** yazılır
 - **Sohbet geçmişi**: arama, gün gruplama, yıldızlama, silme
 - **Tema**: Sistem / Açık / Koyu (Figma "Theme & Overlays")
 - **Web yönetim paneli**: PDF yükleme (sürükle-bırak, yükleme yüzdesi), indeksleme ilerlemesi, yeniden indeksleme, silme, arama testi, **hazır standart kataloğu** (durum + "Eksikleri indir")
+- **Eğitim modülü** (`backend/app/learn.py`, `/api/learn/*`, mobilde *Eğitim* ekranı): projeni sohbetle anlat; proje alanları (İHA, yazılım, donanım, EMC, çevresel, bakım, SMS, sertifikasyon…) tespit edilir ve her alan için standart, *neden önemli*, ilk adımlar ve sık yapılan hatalar kartları gelir. Gemini açıksa açıklama projeye göre kişiselleştirilir ama yalnızca elle derlenmiş aday listesindeki standartları kullanabilir; kapalıysa rehber modunda çalışır
+- **"Biliyor muydun?" kartı**: giriş (boş sohbet) ekranında standartlardan 22 kısa bilgi, ~14 sn'de bir değişir; "Asistana sor" ile kaynaklı sohbete geçer
+- **Misafir girişi**: hesapsız deneme; kaydetme, projeler ve ayarlar kapalı, misafir başına 15 soru (`GUEST_ENABLED=false` ile kapatılır, sınırlar `backend/app/config.py`)
+- **Web sürümü**: `cd mobile && npx expo export --platform web` sonrası API, uygulamayı `/` adresinden sunar. İnternete açmadan önce `ADMIN_PASSWORD` ve `JWT_SECRET` mutlaka değiştirilmelidir
 - **Sade gezinme**: profil menüsünde yalnızca Standartlar · Sohbetler · Kaydedilenler · Projelerim · Ayarlar
 
 ## Hazır gelen standartlar (`backend/data/standards_catalog.json`)

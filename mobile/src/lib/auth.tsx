@@ -13,6 +13,7 @@ interface AuthState {
   user: User | null;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (username: string, email: string, password: string, acceptTerms: boolean) => Promise<void>;
+  signInGuest: () => Promise<void>;
   signOut: () => Promise<void>;
   updateUser: (u: User) => void;
 }
@@ -75,6 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signUp: async (username, email, password, acceptTerms) => {
         const r = await endpoints.register(username.trim(), email.trim(), password, acceptTerms);
+        await persist(r.access_token, r.user);
+      },
+      signInGuest: async () => {
+        const r = await endpoints.guest();
         await persist(r.access_token, r.user);
       },
       signOut: clear,

@@ -133,7 +133,7 @@ function PasswordSheet({ visible, onClose }: { visible: boolean; onClose: () => 
     <Sheet visible={visible} onClose={onClose} title="Şifre değiştir" subtitle="Yeni şifre en az 8 karakter olmalı ve harf ile rakam içermeli." showClose>
       <TextField label="Mevcut şifre" value={current} onChangeText={setCurrent} secureTextEntry autoCapitalize="none" icon="lock" />
       <TextField label="Yeni şifre" value={next} onChangeText={setNext} secureTextEntry autoCapitalize="none" icon="key" error={weak} />
-      <TextField label="Yeni şifre (tekrar)" value={confirm} onChangeText={setConfirm} secureTextEntry autoCapitalize="none" icon="key" error={mismatch}
+      <TextField label="Yeni şifre tekrar" value={confirm} onChangeText={setConfirm} secureTextEntry autoCapitalize="none" icon="key" error={mismatch}
         returnKeyType="done" onSubmitEditing={submit} />
       {error ? <ErrorBox message={error} /> : null}
       {done ? <AppText variant="small" color={colors.success}>Şifren güncellendi.</AppText> : null}

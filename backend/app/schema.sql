@@ -17,6 +17,10 @@ CREATE TABLE IF NOT EXISTS users (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Misafir rolü (eski kurulumlarda da kısıtı günceller)
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('user', 'admin', 'guest'));
+
 -- Standart dokümanları ----------------------------------------------------
 CREATE TABLE IF NOT EXISTS documents (
     id              BIGSERIAL PRIMARY KEY,

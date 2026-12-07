@@ -41,7 +41,7 @@ export function ProjectPicker({
           <Feather name={p ? 'briefcase' : 'globe'} size={17} color={p ? colors.primary : colors.textMuted} />
         </View>
         <View style={{ flex: 1 }}>
-          <AppText variant="bodyMedium" numberOfLines={1}>{p ? p.name : 'Genel (proje yok)'}</AppText>
+          <AppText variant="bodyMedium" numberOfLines={1}>{p ? p.name : 'Genel · proje yok'}</AppText>
           <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
             {p ? p.description || 'Açıklama yok' : 'Tüm standartlarda eşit ağırlıkla ara'}
           </AppText>

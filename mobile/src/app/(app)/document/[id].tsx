@@ -77,8 +77,8 @@ export default function DocumentScreen() {
           </View>
         ) : null}
       </Card>
-      <SectionLabel title={`Maddeler (${clauses.data?.length ?? 0})`} />
-      <SearchField value={filter} onChangeText={setFilter} placeholder="Bu standartta ara (madde no, başlık veya konu)" />
+      <SectionLabel title={`Maddeler · ${clauses.data?.length ?? 0}`} />
+      <SearchField value={filter} onChangeText={setFilter} placeholder="Madde no, başlık veya konu ara" />
       {searching ? (
         <View style={{ gap: 10 }}>
           {inDoc.isLoading ? <Loading label="Aranıyor…" /> : null}

@@ -8,7 +8,7 @@ DOMAINS: dict[str, dict[str, str]] = {
     "emc": {"label": "EMI / EMC", "icon": "pulse", "hint": "Elektromanyetik uyumluluk testleri"},
     "environmental": {"label": "Çevresel Testler", "icon": "thermometer", "hint": "Sıcaklık, titreşim, nem"},
     "maintenance": {"label": "Bakım & Onaylı Kuruluş", "icon": "construct", "hint": "Part-145, SHT-145"},
-    "sms": {"label": "Emniyet Yönetimi (SMS)", "icon": "analytics", "hint": "Risk yönetimi, emniyet kültürü"},
+    "sms": {"label": "Emniyet Yönetimi", "icon": "analytics", "hint": "Risk yönetimi, emniyet kültürü"},
     "airworthiness": {"label": "Uçuşa Elverişlilik", "icon": "airplane", "hint": "Sertifikasyon kriterleri"},
 }
 

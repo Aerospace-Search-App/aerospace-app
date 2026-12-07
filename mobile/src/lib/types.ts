@@ -1,4 +1,4 @@
-export type Role = 'user' | 'admin';
+export type Role = 'user' | 'admin' | 'guest';
 export type Category = 'civil' | 'defense';
 
 export interface User {
@@ -215,4 +215,33 @@ export interface SearchResult {
   total: number;
   documents: DocumentItem[];
   hits: SearchHit[];
+}
+
+// --- Eğitim modülü ---
+export interface Fact {
+  id: number;
+  topic: string;
+  code: string;
+  title: string;
+  text: string;
+  ask: string | null;
+}
+
+export interface CoachStandard {
+  code: string;
+  issuer: string;
+  topic: string;
+  why: string;
+  todo: string[];
+  document_id: number | null;
+  ask: string | null;
+}
+
+export interface CoachReply {
+  reply: string;
+  topics: string[];
+  standards: CoachStandard[];
+  pitfalls: string[];
+  questions: string[];
+  mode: 'ai' | 'rehber';
 }

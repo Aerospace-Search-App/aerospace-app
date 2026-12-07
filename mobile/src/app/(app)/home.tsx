@@ -56,7 +56,7 @@ export default function HomeScreen() {
         right={
           <View style={{ flexDirection: 'row', gap: 6 }}>
             {!conv ? <IconSquare icon="search" label="Standartlarda ara" onPress={() => router.push('/library')} /> : null}
-            {conv ? (
+            {conv && user?.role !== 'guest' ? (
               <IconSquare
                 icon="star"
                 node={<Star filled={!!conv?.starred} size={18} color={conv?.starred ? colors.primary : colors.text} />}

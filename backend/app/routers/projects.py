@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, status
 from .. import db
 from ..deps import get_current_user
 from ..domains import DOMAINS, clean_domains
+from ..guest import require_member
 from ..rag import gemini
 from ..rag.search import SearchOptions, hybrid_search
 from ..schemas import ProjectIn, ProjectOut, Recommendation
@@ -25,7 +26,7 @@ def list_projects(user: dict = Depends(get_current_user)):
 
 
 @router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED, summary="Proje oluştur")
-def create_project(body: ProjectIn, user: dict = Depends(get_current_user)):
+def create_project(body: ProjectIn, user: dict = Depends(require_member)):
     row = db.fetch_one(
         "INSERT INTO projects (user_id, name, description, category, domains) VALUES (%s, %s, %s, %s, %s) RETURNING id",
         (user["id"], body.name.strip(), body.description.strip(), body.category, clean_domains(body.domains)),
