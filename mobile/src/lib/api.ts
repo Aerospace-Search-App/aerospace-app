@@ -120,7 +120,9 @@ async function request<T>(method: string, path: string, body?: unknown, timeoutM
       0,
       aborted
         ? 'Sunucu zamanında yanıt vermedi. Lütfen tekrar deneyin.'
-        : `Sunucuya bağlanılamadı: ${baseUrl}. Bilgisayarda AeroStandart başlatıcısı açık mı? Aynı Wi-Fi'da değilseniz başlatıcıda "Ders modu"nu seçin.`,
+        : Platform.OS === 'web'
+          ? 'Bağlantı kurulamadı. Lütfen tekrar deneyin.'
+          : `Sunucuya bağlanılamadı: ${baseUrl}. Bilgisayarda AeroStandart başlatıcısı açık mı? Aynı Wi-Fi'da değilseniz başlatıcıda "Ders modu"nu seçin.`,
     );
   } finally {
     clearTimeout(timer);

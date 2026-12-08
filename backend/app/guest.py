@@ -51,8 +51,8 @@ def limit_questions(user: dict = Depends(get_current_user)) -> dict:
         used = _per_user.get(user["id"], 0)
     if used >= s.guest_question_limit:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
-                            "Misafir soru hakkın doldu. Devam etmek için ücretsiz hesap oluştur.")
-    _hit_hourly("questions", s.guest_questions_per_hour, "Misafir kullanımı çok yoğun. Biraz sonra tekrar deneyin.")
+                            "Misafir soru hakkın doldu. Denediğin için teşekkürler.")
+    _hit_hourly("questions", s.guest_questions_per_hour, "Şu an yoğunluk var. Biraz sonra tekrar deneyin.")
     with _lock:
         _per_user[user["id"]] = used + 1
     return user

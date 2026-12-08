@@ -35,7 +35,7 @@ def _citation(n: int, hit: dict) -> dict:
 
 
 def _extractive_answer(hits: list[dict], reason: str) -> str:
-    lines = [f"{reason} En ilgili maddeler:"]
+    lines = [reason]
     for i, h in enumerate(hits[:4], start=1):
         loc = f"{h['code']} {h['clause_ref']}".strip()
         head = f" — {h['heading']}" if h["heading"] else ""
@@ -84,9 +84,7 @@ def answer_question(
         return NO_HIT, [], meta
 
     if not gemini.active():
-        why = ("Gemini API anahtarı tanımlı olmadığı için" if not s.llm_enabled
-               else "Gemini şu an kullanılamadığı için (anahtar reddedildi)")
-        text = _extractive_answer(hits, f"{why} özet cevap üretilemedi; ilgili maddeler aşağıda.")
+        text = _extractive_answer(hits, "Sorunuzla ilgili standart maddeleri aşağıda.")
         cites = [_citation(i, h) for i, h in enumerate(hits[:4], start=1)]
         meta["latency_ms"] = int((time.perf_counter() - t0) * 1000)
         return text, cites, meta
@@ -95,13 +93,12 @@ def answer_question(
         text = gemini.generate_answer(standalone, hits, history, project)
         meta["model"] = s.gemini_model
     except Exception as e:
+        # Teknik ayrıntı kullanıcıya gösterilmez; yalnızca sunucu günlüğüne yazılır
         if gemini.is_quota_error(e):
             log.warning("Cevap üretimi: Gemini kotası dolu, alıntı cevaba geçildi")
-            note = ("Gemini kotası şu an dolu; ücretsiz katman sınırı, standartlar arka planda indeksleniyorsa "
-                    "kota oraya gidiyor. Birkaç dakika sonra tekrar sorarsanız özet cevap gelir; şimdilik ilgili maddeler:")
         else:
             log.exception("Cevap üretimi başarısız")
-            note = f"Model şu an cevap üretemedi ({e.__class__.__name__})."
+        note = "Sorunuzla ilgili standart maddeleri aşağıda."
         text = _extractive_answer(hits, note)
         cites = [_citation(i, h) for i, h in enumerate(hits[:4], start=1)]
         meta["latency_ms"] = int((time.perf_counter() - t0) * 1000)

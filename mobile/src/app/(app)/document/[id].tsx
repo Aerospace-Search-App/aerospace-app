@@ -8,6 +8,7 @@ import { AppHeader } from '../../../components/brand';
 import { ClauseHitCard } from '../../../components/SearchResults';
 import { AppText, Card, ErrorBox, Eyebrow, Icon, IconSquare, Loading, SearchField, SectionLabel, Star, Tag } from '../../../components/ui';
 import { endpoints } from '../../../lib/api';
+import { useAuth } from '../../../lib/auth';
 import { CATEGORY_LABEL } from '../../../lib/format';
 import { useSaveToggle } from '../../../lib/useSave';
 import { radius, space, useTheme } from '../../../theme';
@@ -23,6 +24,7 @@ const STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'inf
 export default function DocumentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const docId = Number(id);
+  const isGuest = useAuth().user?.role === 'guest';
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const doc = useQuery({ queryKey: ['document', docId], queryFn: () => endpoints.document(docId) });
@@ -58,7 +60,7 @@ export default function DocumentScreen() {
         <AppText variant="title">{d.title}</AppText>
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
           <Tag label={CATEGORY_LABEL[d.category]} tone={d.category === 'defense' ? 'neutral' : 'primary'} />
-          <Tag label={(STATUS[d.status] ?? { label: d.status }).label} tone={(STATUS[d.status] ?? { tone: 'neutral' as const }).tone} />
+          {isGuest ? null : <Tag label={(STATUS[d.status] ?? { label: d.status }).label} tone={(STATUS[d.status] ?? { tone: 'neutral' as const }).tone} />}
           {d.domains.map((k) => <Tag key={k} label={domains.data?.find((x) => x.key === k)?.label ?? k} tone="neutral" />)}
         </View>
         {d.summary ? <AppText variant="small" color={colors.textMuted}>{d.summary}</AppText> : null}
@@ -68,7 +70,7 @@ export default function DocumentScreen() {
           <Fact label="Sayfa" value={String(d.page_count)} />
           <Fact label="Madde" value={String(d.chunk_count)} />
         </View>
-        {d.status === 'embedding' && d.chunk_count ? (
+        {!isGuest && d.status === 'embedding' && d.chunk_count ? (
           <View style={{ gap: 6 }}>
             <View style={[styles.bar, { backgroundColor: colors.surfaceAlt }]}>
               <View style={{ width: `${Math.round((100 * d.embedded_count) / d.chunk_count)}%`, height: '100%', backgroundColor: colors.warning }} />

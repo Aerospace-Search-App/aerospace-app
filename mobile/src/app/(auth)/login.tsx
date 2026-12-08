@@ -8,6 +8,9 @@ import { AppText, Button, ErrorBox, InfoNote, Sheet, TextField } from '../../com
 import { useAuth } from '../../lib/auth';
 import { space, useTheme } from '../../theme';
 
+// Herkese açık sunum adresinde kayıt ve şifre işlemleri kapalıdır; bağlantıları da gösterilmez
+const PUBLIC_DEMO = Platform.OS === 'web' && typeof window !== 'undefined' && window.location.hostname.endsWith('.trycloudflare.com');
+
 export default function LoginScreen() {
   const { colors } = useTheme();
   const { signIn, signInGuest } = useAuth();
@@ -93,15 +96,19 @@ export default function LoginScreen() {
             <View style={[styles.line, { backgroundColor: colors.border }]} />
           </View>
           <Button title="Misafir olarak devam et" variant="secondary" onPress={continueAsGuest} loading={guestLoading} />
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-            <AppText variant="small" color={colors.textMuted}>Hesabınız yok mu?</AppText>
-            <Link href="/register">
-              <AppText variant="label" color={colors.text}>Kayıt olun</AppText>
-            </Link>
-          </View>
-          <View style={{ marginTop: 'auto', paddingTop: space.lg }}>
-            <ServerStatus />
-          </View>
+          {PUBLIC_DEMO ? null : (
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+              <AppText variant="small" color={colors.textMuted}>Hesabınız yok mu?</AppText>
+              <Link href="/register">
+                <AppText variant="label" color={colors.text}>Kayıt olun</AppText>
+              </Link>
+            </View>
+          )}
+          {Platform.OS === 'web' ? null : (
+            <View style={{ marginTop: 'auto', paddingTop: space.lg }}>
+              <ServerStatus />
+            </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
       <Sheet visible={forgot} onClose={() => setForgot(false)} title="Şifre sıfırlama" showClose>
